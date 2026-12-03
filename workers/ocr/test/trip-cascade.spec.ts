@@ -22,7 +22,6 @@ vi.mock('../src/firestore', () => ({
 	batchDeleteDocs: vi.fn(),
 	deleteDoc:       vi.fn(),
 	deleteUserTripNotifications: vi.fn(async () => 0),
-	updateDocFields: vi.fn(),
 	readString:      vi.fn((fields: Record<string, { stringValue?: string }> | null | undefined, key: string) =>
 		fields?.[key]?.stringValue,
 	),
@@ -40,6 +39,24 @@ vi.mock('../src/firestore', () => ({
 	}),
 	buildDocName:    vi.fn(),
 }))
+// The ownership check + deletingAt stamp run in ONE transaction. The tx's
+// read delegates to the getDocFields mock so each test's trip fixture stays
+// a one-liner; committed writes are recorded in `txCommits`.
+const txCommits = vi.hoisted(() => [] as { writes: unknown[] }[])
+vi.mock('../src/firestore-tx', async () => {
+	const { createFirestoreTxMock } = await import('./helpers/tx-mock')
+	const fs = await import('../src/firestore')
+	return {
+		...await vi.importActual<typeof import('../src/firestore-tx')>('../src/firestore-tx'),
+		...createFirestoreTxMock({
+			get: async (path: string) => {
+				const fields = await fs.getDocFields('t', 'p', path)
+				return { exists: !!fields, fields: fields ?? {}, name: path, updateTime: null }
+			},
+			onResult: result => { if (result.writes.length > 0) txCommits.push({ writes: result.writes }) },
+		}),
+	}
+})
 vi.mock('../src/admin', () => ({
 	getAdminToken:        vi.fn(async () => 'fake-admin-token'),
 	getProjectId:         vi.fn(() => 'demo-project'),
@@ -65,7 +82,7 @@ beforeEach(() => {
 	vi.mocked(firestore.batchDeleteDocs).mockResolvedValue(undefined)
 	vi.mocked(firestore.deleteDoc).mockResolvedValue(undefined)
 	vi.mocked(firestore.deleteUserTripNotifications).mockResolvedValue(0)
-	vi.mocked(firestore.updateDocFields).mockResolvedValue(true)
+	txCommits.length = 0
 })
 
 describe('cascadeTripDelete - Storage prefix boundary', () => {
@@ -145,7 +162,7 @@ describe('cascadeTripDelete - Storage prefix boundary', () => {
 		const EXPECTED = [
 			'schedules', 'expenses', 'wishes', 'bookings', 'planning',
 			'settlements', 'settlementPairLocks', 'routeApplications',
-			'_purges', 'uploadIntents', '_wishDeletes', 'invites', 'inviteState', 'members',
+			'_purges', 'uploadIntents', '_wishDeletes', '_counters', 'invites', 'inviteState', 'members',
 		]
 		await cascadeTripDelete('owner-uid', { tripId: 'abc' }, 'sa', BUCKET)
 
@@ -175,7 +192,7 @@ describe('cascadeTripDelete - Storage prefix boundary', () => {
 		// Already gone → nothing to delete in Storage either.
 		expect(storage.purgeR2Prefix).not.toHaveBeenCalled()
 		// And the quiesce stamp wasn't written either -- no trip to write to.
-		expect(firestore.updateDocFields).not.toHaveBeenCalled()
+		expect(txCommits).toHaveLength(0)
 	})
 
 	it('writes deletingAt write-quiesce stamp BEFORE Storage purge', async () => {
@@ -183,24 +200,24 @@ describe('cascadeTripDelete - Storage prefix boundary', () => {
 		// subcollection drain so that editors-on-other-devices get
 		// their CREATE writes rejected the moment cascade begins.
 		// Establish ordering by recording the order of mocked calls.
-		const callOrder: string[] = []
-		vi.mocked(firestore.updateDocFields).mockImplementationOnce(async (..._args) => {
-			callOrder.push('updateDocFields')
-			return true
-		})
+		let committedBeforePurge = -1
 		vi.mocked(storage.purgeR2Prefix).mockImplementationOnce(async (..._args) => {
-			callOrder.push('purgeR2Prefix')
+			committedBeforePurge = txCommits.length
 			return 0
 		})
 		await cascadeTripDelete('owner-uid', { tripId: 'abc' }, 'sa', BUCKET)
-		expect(callOrder).toEqual(['updateDocFields', 'purgeR2Prefix'])
-		// Verify the patch shape: targets the trip doc, sets
-		// deletingAt to a Timestamp (NOT null -- the field's
-		// existence is what tripNotDeleting checks for).
-		const calls = vi.mocked(firestore.updateDocFields).mock.calls
-		expect(calls[0][2]).toBe('trips/abc')
-		const patch = calls[0][3] as Record<string, { timestampValue?: string }>
-		expect(patch.deletingAt?.timestampValue).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+		expect(committedBeforePurge).toBe(1)
+		// Write shape: the trip doc, deletingAt as a Timestamp (NOT null --
+		// the field's existence is what tripNotDeleting checks for), and
+		// only if the doc still exists.
+		const [stamp] = txCommits[0]!.writes as {
+			document: string; updateMask: string[]; currentDocument: unknown
+			fields: Record<string, { timestampValue?: string }>
+		}[]
+		expect(stamp!.document).toMatch(/\/documents\/trips\/abc$/)
+		expect(stamp!.updateMask).toEqual(['deletingAt'])
+		expect(stamp!.currentDocument).toEqual({ exists: true })
+		expect(stamp!.fields.deletingAt?.timestampValue).toMatch(/^\d{4}-\d{2}-\d{2}T/)
 	})
 
 	it('does NOT write the quiesce stamp when ownership check fails', async () => {
@@ -213,7 +230,22 @@ describe('cascadeTripDelete - Storage prefix boundary', () => {
 		// Non-owner caller -- the flag MUST NOT land, otherwise a
 		// failed-auth attempt would freeze the trip from legitimate
 		// owner writes.
-		expect(firestore.updateDocFields).not.toHaveBeenCalled()
+		expect(txCommits).toHaveLength(0)
+	})
+
+	it('reads ownerId and stamps deletingAt in the same transaction (owner-transfer race)', async () => {
+		// A transfer committed before our tx read → the tx sees the NEW owner
+		// and refuses; nothing is stamped or purged. The old plain-GET read
+		// let this delete wipe the new owner's trip.
+		vi.mocked(firestore.getDocFields).mockResolvedValueOnce({
+			ownerId: { stringValue: 'new-owner' },
+		})
+		await expect(
+			cascadeTripDelete('owner-uid', { tripId: 'abc' }, 'sa', BUCKET),
+		).rejects.toMatchObject({ status: 403 })
+		expect(txCommits).toHaveLength(0)
+		expect(storage.purgeR2Prefix).not.toHaveBeenCalled()
+		expect(firestore.listDocNames).not.toHaveBeenCalled()
 	})
 
 	it('cleans notification rows for root memberIds and members subcollection docs after trip delete', async () => {

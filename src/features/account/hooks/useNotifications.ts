@@ -26,9 +26,18 @@ export function useNotifications(
   const tripIdsReady = accessibleTripIds !== undefined
   const tripIdsKey = notificationTripIdsKey(accessibleTripIds ?? [])
 
+  const queryKey = notificationKeys.all(uid ?? '', tripIdsKey)
   const result = useQuery<Notification[]>({
-    queryKey:  notificationKeys.all(uid ?? '', tripIdsKey),
-    queryFn:   () => uid ? getNotifications(uid, notificationTripIdsFromKey(tripIdsKey)) : Promise.resolve([]),
+    queryKey,
+    queryFn:   async () => {
+      if (!uid) return []
+      const started = Date.now()
+      const fetched = await getNotifications(uid, notificationTripIdsFromKey(tripIdsKey))
+      // The listener may have published a newer snapshot while this read was
+      // in flight; returning the older read would overwrite it.
+      const state = qc.getQueryState<Notification[]>(queryKey)
+      return state?.data !== undefined && state.dataUpdatedAt >= started ? state.data : fetched
+    },
     enabled:   !!uid && tripIdsReady,
     staleTime: Infinity,
   })

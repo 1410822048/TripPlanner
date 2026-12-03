@@ -59,11 +59,11 @@ export function useCreateExpense(tripId: string) {
   }>({
     tripId,
     keyFactory: expenseKeys.all,
-    mutate:     ({ expenseId, input, createdBy, attachment, expectedFxRate }) =>
+    mutate:     ({ expenseId, input, createdBy, attachment, expectedFxRate }, { tripId }) =>
       createExpense(tripId, input, createdBy, attachment, expenseId, expectedFxRate),
     overlay: {
       controller: expenseOverlay,
-      op: ({ expenseId, input, createdBy }, { uid }) => {
+      op: ({ expenseId, input, createdBy }, { tripId, uid }) => {
         // `mode` is a wire-only discriminator (see ExpensePaymentMode) —
         // strip it so the optimistic row never carries a non-Expense field.
         const { mode: _mode, ...expenseFields } = input
@@ -94,14 +94,15 @@ export function useUpdateExpense(tripId: string) {
     attachment?: File | null
     existing?:  { path?: string; thumbPath?: string }
     expectedFxRate?: ExpectedFxRate
+    expectedUpdatedAtMillis: number
   }>({
     tripId,
     keyFactory:  expenseKeys.all,
-    mutate:      ({ expenseId, updates, uid, attachment, existing, expectedFxRate }) =>
-      updateExpense(tripId, expenseId, updates, { uid, attachment, existingPaths: existing, expectedFxRate }),
+    mutate:      ({ expenseId, updates, uid, attachment, existing, expectedFxRate, expectedUpdatedAtMillis }, { tripId }) =>
+      updateExpense(tripId, expenseId, updates, { uid, attachment, existingPaths: existing, expectedFxRate, expectedUpdatedAtMillis }),
     overlay: {
       controller: expenseOverlay,
-      op: ({ expenseId, updates }, { uid }) => {
+      op: ({ expenseId, updates }, { tripId, uid }) => {
         const { mode: _mode, ...changes } = updates
         return {
           kind: 'patch',
@@ -128,7 +129,7 @@ export function useDeleteExpense(tripId: string) {
   return useTripListMutation<Expense, { expenseId: string }>({
     tripId,
     keyFactory: expenseKeys.all,
-    mutate:     ({ expenseId }, { uid }) => deleteExpense(tripId, expenseId, uid),
+    mutate:     ({ expenseId }, { tripId, uid }) => deleteExpense(tripId, expenseId, uid),
     overlay: {
       controller: expenseOverlay,
       // A patch, not a remove: this is a soft delete. The row stays in the
@@ -138,7 +139,7 @@ export function useDeleteExpense(tripId: string) {
       // A real clock, not the epoch: chronological replay orders the
       // delete against expense creations, and MOCK_TIMESTAMP would sort it
       // before all of them. Read once per op: `apply` replays on every read.
-      op: ({ expenseId }, { uid }) => {
+      op: ({ expenseId }, { tripId, uid }) => {
         const deletedAt = mockTimestampNow()
         return {
           kind: 'patch',

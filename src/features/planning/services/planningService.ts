@@ -66,6 +66,18 @@ export async function createPlanItem(
   return ref.id
 }
 
+/** The user's own edits: the form's values against the item as the form
+ *  OPENED on it. Sending the whole form would write a stale draft back over
+ *  fields another member changed since. Mirrors buildScheduleUpdate. */
+export function buildPlanItemUpdate(current: PlanItem, next: CreatePlanItemInput): UpdatePlanItemInput {
+  const patch: UpdatePlanItemInput = {}
+  if (current.category !== next.category) patch.category = next.category
+  if (current.title    !== next.title)    patch.title    = next.title
+  // Cleared note: '' / undefined both mean "no note" (deleteField downstream).
+  if ((current.note ?? '') !== (next.note ?? '')) patch.note = next.note
+  return patch
+}
+
 export async function updatePlanItem(
   tripId: string,
   itemId: string,

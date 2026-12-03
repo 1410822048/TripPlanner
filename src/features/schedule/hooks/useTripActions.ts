@@ -9,16 +9,18 @@ import type { CopyTripInput } from '@/features/trips/services/tripCopy'
 import type { AuthState } from '@/hooks/useAuth'
 import type { CreateTripInput, Trip } from '@/types'
 import type { TripItem } from '@/features/trips/types'
-import { tripTimestampToDateString } from '@/utils/dates'
 import { toast } from '@/shared/toast'
+import { useTripStore } from '@/store/tripStore'
 import { getClientWriteBlockReason } from '@/services/clientCompatibility'
 import { FORM_SCOPE_CHANGED_MESSAGE } from '@/hooks/useFormModal'
 import { isOffline, OFFLINE_NEEDS_CONNECTION_MESSAGE } from '@/utils/offlineHandOff'
 
 export interface TripActions {
   selectTrip:   (item: TripItem) => void
-  /** True when the submission was accepted and its modal may close. */
-  saveTrip:     (data: TripItem) => boolean
+  /** True when the submission was accepted and its modal may close.
+   *  `original` is the trip as the sheet opened on it: the patch is the
+   *  user's own edits, never a revert of what someone else saved since. */
+  saveTrip:     (data: TripItem, original: TripItem) => boolean
   deleteTrip:   (deletedId: string) => void
   /** Non-owner self-leave of the current trip (MembersModal footer). */
   onLeaveTrip:  () => void
@@ -75,29 +77,28 @@ export function useTripActions(opts: {
     }
   }
 
-  // Cloud edit: diff against the current trip and only send changed
-  // fields — a save with no changes (or only one field changed) should
-  // not re-write every column. If nothing changed, skip entirely.
+  // Cloud edit: diff against the sheet's OPEN-time snapshot and only send
+  // what the user changed. Diffing against the live trip would read another
+  // member's newer value as "changed by me" and write the stale draft back
+  // over it. If nothing changed, skip entirely.
   const saveTrip = isDemo ? (data: TripItem) => {
     demoSelection.saveTrip(data)
     return true
-  } : (data: TripItem) => {
-    if (!currentTrip || data.id !== currentTrip.id) return false
+  } : (data: TripItem, original: TripItem) => {
+    if (!currentTrip || data.id !== currentTrip.id || original.id !== data.id) return false
     // The menu entry is already hidden on an out-of-date bundle, but a sheet
     // opened before the flip can still submit — and the global toast stays
     // silent for this rejection, so say it here.
     const writeBlockReason = getClientWriteBlockReason()
     if (writeBlockReason) { toast.error(writeBlockReason); return false }
     const updates: Partial<CreateTripInput> = {}
-    if (data.title !== currentTrip.title)       updates.title       = data.title
-    if (data.dest  !== currentTrip.destination) updates.destination = data.dest
-    if (data.emoji !== (currentTrip.icon ?? '✈️')) updates.icon     = data.emoji
-    if (data.startDate !== tripTimestampToDateString(currentTrip.startDate))
-      updates.startDate = data.startDate
-    if (data.endDate !== tripTimestampToDateString(currentTrip.endDate))
-      updates.endDate = data.endDate
-    if (data.currency !== currentTrip.currency) updates.currency = data.currency
-    if (data.defaultCountryCode !== currentTrip.defaultCountryCode)
+    if (data.title     !== original.title)     updates.title       = data.title
+    if (data.dest      !== original.dest)      updates.destination = data.dest
+    if (data.emoji     !== original.emoji)     updates.icon        = data.emoji
+    if (data.startDate !== original.startDate) updates.startDate   = data.startDate
+    if (data.endDate   !== original.endDate)   updates.endDate     = data.endDate
+    if (data.currency  !== original.currency)  updates.currency    = data.currency
+    if (data.defaultCountryCode !== original.defaultCountryCode)
       updates.defaultCountryCode = data.defaultCountryCode
     resetActiveDate()
     if (Object.keys(updates).length === 0) return true
@@ -116,6 +117,13 @@ export function useTripActions(opts: {
   // resetting bought nothing. Doing it up front dropped the user's chosen day
   // on every failure; doing it in onSuccess instead let a late callback wipe
   // whatever day they had picked in the meantime.
+  // Roll back the auto-switch only while it is still in effect: if the user
+  // picked another trip (or switched account) while the write was in flight,
+  // a late failure must not yank them back.
+  const restoreIfStill = (autoSelected: string | null, restoreId: string) => {
+    if (useTripStore.getState().selectedTripId === autoSelected) setSelectedTripId(restoreId)
+  }
+
   const deleteTrip = isDemo ? demoSelection.deleteTrip : (deletedId: string) => {
     // TripSwitcher hides this affordance on an obsolete bundle, but an
     // already-dispatched gesture can still arrive. Refuse it before changing
@@ -123,14 +131,11 @@ export function useTripActions(opts: {
     const writeBlockReason = getClientWriteBlockReason()
     if (writeBlockReason) { toast.error(writeBlockReason); return }
     const wasCurrent = currentTrip?.id === deletedId
-    const restoreId  = currentTrip?.id
-    if (wasCurrent) {
-      const remaining = (myTrips ?? []).filter(t => t.id !== deletedId)
-      setSelectedTripId(remaining[0]?.id ?? null)
-    }
+    const autoSelected = (myTrips ?? []).find(t => t.id !== deletedId)?.id ?? null
+    if (wasCurrent) setSelectedTripId(autoSelected)
     deleteTripMut.mutate(deletedId, {
       onSuccess: () => toast.success('已刪除旅程'),
-      onError:   () => { if (wasCurrent && restoreId) setSelectedTripId(restoreId) },
+      onError:   () => { if (wasCurrent) restoreIfStill(autoSelected, deletedId) },
     })
   }
 
@@ -150,13 +155,13 @@ export function useTripActions(opts: {
     const writeBlockReason = getClientWriteBlockReason()
     if (writeBlockReason) { toast.error(writeBlockReason); return }
     closeMembers()
-    const remaining = (myTrips ?? []).filter(t => t.id !== leavingId)
-    setSelectedTripId(remaining[0]?.id ?? null)
+    const autoSelected = (myTrips ?? []).find(t => t.id !== leavingId)?.id ?? null
+    setSelectedTripId(autoSelected)
     leaveTripMut.mutate(leavingId, {
       // Same as deleteTrip: no activeDate reset, so neither a failure nor a
       // late callback can discard the day the user is looking at.
       onSuccess: () => toast.success('已退出旅程'),
-      onError:   () => setSelectedTripId(leavingId),
+      onError:   () => restoreIfStill(autoSelected, leavingId),
     })
   }
 

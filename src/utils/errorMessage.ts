@@ -56,6 +56,8 @@ const WORKER_CODES: Record<string, string> = {
   FX_INVALID_CURRENCY:        '不支援這個幣別的匯率換算',
   FX_INVALID_DATE:            '日期格式不正確',
   FX_RATE_CHANGED:            '匯率已更新，未儲存。請重新開啟表單確認換算金額後再儲存',
+  EXPENSE_LIMIT_REACHED:      '這趟旅程的費用已達上限（500 筆），無法再新增',
+  EXPENSE_CHANGED:            '這筆費用已被其他成員修改，未儲存。請重新開啟後再編輯',
   ROUTE_PROVIDER_ERROR:       '路線服務暫時無法使用，請稍後再試',
 }
 

@@ -14,9 +14,8 @@
 //     needed when uploadAttachment rejected after setDoc had landed.
 //   - updateBooking → POST /booking-file-update. Worker writes text
 //     patch + file field + sortDate (when checkIn changed) atomically.
-//     Detach and text-only edits still go through client updateDoc with
-//     role-specific deleteField() sentinels -- rules permit removal but
-//     block arbitrary writes.
+//     A clear (detach) goes there too, under the same stale-path guard;
+//     only text-only edits use client updateDoc.
 //
 // Without a file the client setDoc / updateDoc paths are unchanged --
 // text-only bookings skip the Worker round-trip.
@@ -328,15 +327,19 @@ export async function createBooking(
  *   File      → replace (Worker writes text+file atomically →
  *               client purges old blob)
  *
- * WITH NEW FILE: single Worker round-trip to /booking-file-update.
+ * ANY FILE CHANGE (replace or clear): single Worker round-trip to
+ *   /booking-file-update.
  *   Worker writes validated text patch + file field + sortDate (when
  *   checkIn changed) atomically. expectedCurrentPaths catch a
  *   concurrent Tab B replace (409 stale-replace → throw). On success
  *   the old blob is dropped via the safePurge ladder.
  *
- * DETACH and TEXT-ONLY: client updateDoc with the text patch +
- *   role-specific deleteField(). Worker not involved -- rules permit
- *   removing file fields client-side but block arbitrary writes.
+ *   A clear goes through it too: its expectedCurrentPaths is what stops a
+ *   stale form from removing an attachment another tab replaced since
+ *   (the SDK deleteField had no way to say "only if it is still X").
+ *
+ * TEXT-ONLY: client updateDoc with the text patch. Rules forbid touching
+ *   the file fields from the client.
  *
  * sortDate recomputation is client-side on the no-file path: when
  *   checkIn changed, either copy the parsed Timestamp or fall back to
@@ -359,8 +362,8 @@ export async function updateBooking(
     source: 'updateBooking', tripId, bookingId,
   })
 
-  if (hasNewBookingFile(files)) {
-    // ── Worker-authoritative replace: text + attachment atomic ────
+  if (touchedRoleFiles(files).length > 0) {
+    // ── Worker-authoritative replace / clear: text + attachment atomic ──
     const workerBase = requireWorkerWriteBase()
     const idToken    = await preflightIdToken()
     const { attachments, traceId: uploadTraceId } = await prepareBookingFileUploads({
@@ -421,7 +424,7 @@ export async function updateBooking(
     return
   }
 
-  // ── Client text/detach path (no new file) ──────────────────────
+  // ── Client text-only path (no file change) ─────────────────────
   const { db, doc, updateDoc, getDoc, deleteField, serverTimestamp, Timestamp } = await getFirebase()
   const patch: Record<string, unknown> = {
     ...stripEmpty(validated),
@@ -449,28 +452,7 @@ export async function updateBooking(
     }
   }
 
-  // Detach via deleteField -- firestore.rules permit role fields
-  // unchanged OR removed by the client. Replace is Worker-only.
-  for (const role of touchedRoleFiles(files)) {
-    if (files[role] === null) patch[role] = deleteField()
-  }
-
   await updateDoc(doc(db, ...P.booking(tripId, bookingId)), patch)
-
-  // Detach success path: drop the old blob via the durability ladder.
-  const oldAttachments = changedExistingAttachments(files, existing)
-  const oldPaths = bookingAttachmentPaths(...oldAttachments)
-  if (oldPaths.length > 0) {
-    await safePurgeWithEnqueueFallback({
-      purge: () => purgeBookingAttachments(...oldAttachments),
-      enqueue: {
-        tripId, collection: 'bookings', entityId: bookingId,
-        paths: oldPaths,
-        source: 'updateBooking/purge-old-attachment',
-      },
-      sentry: { source: 'updateBooking/purge-old-attachment', tripId, bookingId },
-    })
-  }
   void bumpTripActivity(tripId, 'bookings', uid)
 }
 

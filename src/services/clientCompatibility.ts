@@ -27,8 +27,11 @@
  *  its source rows from the server only; an epoch-5 bundle can send an
  *  out-of-range trip write or copy from a partial cache.
  *  Epoch 7: expense soft delete moved to the Worker (`/expense-soft-delete`);
- *  Rules now refuse the client `updateDoc({ deletedAt })` an epoch-6 bundle sends. */
-export const CLIENT_SCHEMA_EPOCH = 7 as const
+ *  Rules now refuse the client `updateDoc({ deletedAt })` an epoch-6 bundle sends.
+ *  Epoch 8: /expense-update requires `expectedUpdatedAtMillis` (version CAS)
+ *  and Rules refuse client-side booking / wish attachment detach (now Worker
+ *  `clearAttachments` / `clearImage`); an epoch-7 bundle sends both old shapes. */
+export const CLIENT_SCHEMA_EPOCH = 8 as const
 export const CLIENT_COMPATIBILITY_STORAGE_KEY = 'tripmate:client-compatibility:v1'
 
 const MANIFEST_URL = '/compatibility.json'

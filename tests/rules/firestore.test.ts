@@ -726,8 +726,8 @@ describe('/trips/{tripId}/bookings', () => {
       )
     })
 
-    test('detach via deleteField() is allowed (removed branch — Worker storage-scan reaps blob)', async () => {
-      await assertSucceeds(
+    test('detach via deleteField() is denied (Worker-only: /booking-file-update stale-path guard)', async () => {
+      await assertFails(
         updateDoc(doc(asEditor(env).firestore(), 'trips', TRIP_ID, 'bookings', 'b-with-att'), {
           document: deleteField(),
           updatedBy: EDITOR_UID,
@@ -1191,8 +1191,8 @@ describe('/trips/{tripId}/wishes vote toggle', () => {
       )
     })
 
-    test('detach via deleteField() is allowed (removed branch)', async () => {
-      await assertSucceeds(
+    test('detach via deleteField() is denied (Worker-only: /wish-file-update stale-path guard)', async () => {
+      await assertFails(
         updateDoc(doc(asEditor(env).firestore(), 'trips', TRIP_ID, 'wishes', 'w-with-img'), {
           image: deleteField(),
           updatedBy: EDITOR_UID,

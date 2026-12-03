@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   deleteTrip: vi.fn(), leaveMember: vi.fn(), acceptInvite: vi.fn(), clearTrip: vi.fn(),
   getMembersByTrip: vi.fn(), subscribeToMembers: vi.fn(),
 }))
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => mocks.uid }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => mocks.uid }))
 vi.mock('../services/tripService', () => ({
   getMyTrips: mocks.getMyTrips, getMyTripsFromServer: mocks.getMyTripsFromServer,
   subscribeToMyTrips: mocks.subscribeToMyTrips,

@@ -76,11 +76,11 @@ export function useCreateBooking(tripId: string) {
   }>({
     tripId,
     keyFactory: bookingKeys.all,
-    mutate:     ({ bookingId, input, files, createdBy }) =>
+    mutate:     ({ bookingId, input, files, createdBy }, { tripId }) =>
       createBooking(tripId, input, files, createdBy, bookingId),
     overlay: {
       controller: bookingOverlay,
-      op: ({ bookingId, input, createdBy }, { uid }) => ({
+      op: ({ bookingId, input, createdBy }, { tripId, uid }) => ({
         kind: 'create',
         row: {
           id: bookingId, tripId, memberIds: [createdBy],
@@ -104,11 +104,11 @@ export function useUpdateBooking(tripId: string) {
   }>({
     tripId,
     keyFactory:  bookingKeys.all,
-    mutate:      ({ bookingId, updates, uid, files, existing }) =>
+    mutate:      ({ bookingId, updates, uid, files, existing }, { tripId }) =>
       updateBooking(tripId, bookingId, updates, { uid, files, existing }),
     overlay: {
       controller: bookingOverlay,
-      op: ({ bookingId, updates }, { uid }) => ({
+      op: ({ bookingId, updates }, { tripId, uid }) => ({
         kind: 'patch',
         id:   bookingId,
         // No audit fields: unknowable client-side, so applying them would
@@ -132,10 +132,10 @@ export function useDeleteBooking(tripId: string) {
   }>({
     tripId,
     keyFactory: bookingKeys.all,
-    mutate:     ({ bookingId, attachments }, { uid }) => deleteBooking(tripId, bookingId, uid, attachments),
+    mutate:     ({ bookingId, attachments }, { tripId, uid }) => deleteBooking(tripId, bookingId, uid, attachments),
     overlay: {
       controller: bookingOverlay,
-      op: ({ bookingId }, { uid }) => ({
+      op: ({ bookingId }, { tripId, uid }) => ({
         kind: 'remove',
         id:   bookingId,
         confirms: base => !base.some(b => b.id === bookingId),

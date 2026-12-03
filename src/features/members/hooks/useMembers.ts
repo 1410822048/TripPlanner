@@ -16,7 +16,7 @@ import { createRealtimeListHook } from '@/hooks/createRealtimeListHook'
 import { createListOverlay } from '@/hooks/listOverlay'
 import { useTripListMutation } from '@/hooks/useTripListMutation'
 import { tripKeys } from '@/features/trips/queryKeys'
-import { useUid } from '@/hooks/useAuth'
+import { assertSignedInAs, useUid } from '@/hooks/useAuth'
 import { MUTATION_ACTION, type MutationMeta } from '@/services/queryClient'
 import type { Member } from '@/types'
 
@@ -56,10 +56,10 @@ export function useRemoveMember(tripId: string) {
   return useTripListMutation<Member, string>({
     tripId,
     keyFactory: memberKeys.all,
-    mutate:     memberId => removeMember(tripId, memberId),
+    mutate:     (memberId, { tripId }) => removeMember(tripId, memberId),
     overlay: {
       controller: memberOverlay,
-      op: (memberId, { uid }) => ({
+      op: (memberId, { tripId, uid }) => ({
         kind: 'remove',
         id:   memberId,
         confirms: base => !base.some(m => m.id === memberId),
@@ -79,10 +79,10 @@ export function useUpdateMemberRole(tripId: string) {
   return useTripListMutation<Member, { memberId: string; role: 'editor' | 'viewer' }>({
     tripId,
     keyFactory: memberKeys.all,
-    mutate:     ({ memberId, role }) => updateMemberRole(tripId, memberId, role),
+    mutate:     ({ memberId, role }, { tripId }) => updateMemberRole(tripId, memberId, role),
     overlay: {
       controller: memberOverlay,
-      op: ({ memberId, role }, { uid }) => ({
+      op: ({ memberId, role }, { tripId, uid }) => ({
         kind:  'patch',
         id:    memberId,
         apply: m => ({ ...m, role }),
@@ -110,13 +110,23 @@ export function useUpdateMemberRole(tripId: string) {
 export function useTransferOwnership(tripId: string | undefined) {
   const qc = useQueryClient()
   const uid = useUid()
-  return useMutation({
-    mutationFn: (targetUid: string) => transferOwnership(tripId!, targetUid),
+  // Trip and account stamped at mutate() time (see TripListMutateContext).
+  const m = useMutation({
+    mutationFn: async (v: { tripId: string; uid: string; targetUid: string }) => {
+      await assertSignedInAs(v.uid)
+      return transferOwnership(v.tripId, v.targetUid)
+    },
     meta: { action: MUTATION_ACTION.TRANSFER_OWNER } satisfies MutationMeta,
-    onSettled: () => {
-      if (!tripId || !uid) return
-      qc.invalidateQueries({ queryKey: memberKeys.all(tripId, uid) })
-      qc.invalidateQueries({ queryKey: tripKeys.mine(uid) })
+    onSettled: (_data, _err, v) => {
+      qc.invalidateQueries({ queryKey: memberKeys.all(v.tripId, v.uid) })
+      qc.invalidateQueries({ queryKey: tripKeys.mine(v.uid) })
     },
   })
+  return {
+    ...m,
+    mutateAsync: (targetUid: string) => {
+      if (!tripId || !uid) return Promise.reject(new Error('useTransferOwnership: trip or uid is undefined'))
+      return m.mutateAsync({ tripId, uid, targetUid })
+    },
+  }
 }

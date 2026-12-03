@@ -22,11 +22,11 @@ import {
 } from '../services/settlementService'
 import { createRealtimeListHook } from '@/hooks/createRealtimeListHook'
 import { createListOverlay, type OverlayHandle } from '@/hooks/listOverlay'
-import { isWorkerAmbiguousError } from '@/hooks/useTripListMutation'
-import { useUid } from '@/hooks/useAuth'
+import { isWorkerAmbiguousError, useTripListMutation } from '@/hooks/useTripListMutation'
+import { assertSignedInAs, useUid } from '@/hooks/useAuth'
 import { mockTimestampNow } from '@/mocks/utils'
 import type { SettlementRecord } from '@/types/settlement'
-import { MUTATION_ACTION, type MutationMeta, type ReportInForm } from '@/services/queryClient'
+import { MUTATION_ACTION, type MutationMeta } from '@/services/queryClient'
 
 /** Delete is idempotent, so an ambiguous failure is worth one cheap retry
  *  before falling back to reading server truth. Comfortably shorter than
@@ -80,33 +80,23 @@ export function optimisticRouteRow(
 }
 
 export function useCreateSettlementRoute(tripId: string) {
-  const uid = useUid()
-  const key = settlementKeys.all(tripId, uid)
-  return useMutation({
-    mutationFn: (vars: CreateSettlementRouteVariables & ReportInForm) => {
-      if (!uid) throw new Error(`useCreateSettlementRoute[${MUTATION_ACTION.RECORD_SETTLEMENT}]: uid is undefined`)
-      return createSettlementRoute(tripId, vars)
-    },
-    meta: { action: MUTATION_ACTION.RECORD_SETTLEMENT } satisfies MutationMeta,
-    onMutate: vars => {
-      const row = optimisticRouteRow(tripId, vars)
-      return {
-        handle: settlementOverlay.add(key, {
+  return useTripListMutation<SettlementRecord, CreateSettlementRouteVariables>({
+    tripId,
+    keyFactory: settlementKeys.all,
+    mutate:     (vars, { tripId }) => createSettlementRoute(tripId, vars),
+    overlay: {
+      controller: settlementOverlay,
+      op: (vars, { tripId }) => {
+        const row = optimisticRouteRow(tripId, vars)
+        return {
           kind: 'create',
           row,
           confirms: base => base.some(s => s.id === row.id),
           authoritativeFetch: () => getSettlementsByTripFromServer(tripId),
-        }),
-      }
+        }
+      },
     },
-    onSuccess: (_data, _vars, ctx) => settlementOverlay.markSucceeded(ctx.handle),
-    onError: (err, _vars, ctx) => {
-      if (!ctx) return
-      // Definitive: nothing was written. Ambiguous: hold the row until
-      // server truth decides.
-      if (isWorkerAmbiguousError(err)) settlementOverlay.markAmbiguous(ctx.handle)
-      else settlementOverlay.drop(ctx.handle)
-    },
+    action: MUTATION_ACTION.RECORD_SETTLEMENT,
   })
 }
 
@@ -128,22 +118,24 @@ function scheduleDeleteRetry(handle: OverlayHandle, tripId: string, settlementId
 
 export function useDeleteSettlement(tripId: string) {
   const uid = useUid()
-  const key = settlementKeys.all(tripId, uid)
 
-  return useMutation({
-    mutationFn: ({ settlementId }: { settlementId: string }) => {
-      if (!uid) {
+  // The trip and account are stamped into the variables at mutate() time —
+  // see TripListMutateContext for why a closure over `tripId` is unsafe.
+  const m = useMutation({
+    mutationFn: async (v: { settlementId: string; tripId: string; uid: string | undefined }) => {
+      if (!v.uid) {
         throw new Error(`useDeleteSettlement[${MUTATION_ACTION.CANCEL_SETTLEMENT}]: uid is undefined`)
       }
-      return deleteSettlement(tripId, settlementId)
+      await assertSignedInAs(v.uid)
+      return deleteSettlement(v.tripId, v.settlementId)
     },
     meta: { action: MUTATION_ACTION.CANCEL_SETTLEMENT } satisfies MutationMeta,
-    onMutate: ({ settlementId }) => ({
-      handle: settlementOverlay.add(key, {
+    onMutate: v => ({
+      handle: settlementOverlay.add(settlementKeys.all(v.tripId, v.uid), {
         kind: 'remove',
-        id: settlementId,
-        confirms: base => !base.some(s => s.id === settlementId),
-        authoritativeFetch: () => getSettlementsByTripFromServer(tripId),
+        id: v.settlementId,
+        confirms: base => !base.some(s => s.id === v.settlementId),
+        authoritativeFetch: () => getSettlementsByTripFromServer(v.tripId),
         // If we can't reach the server, show the row again. A settlement
         // that looks cancelled but isn't invites the user to record the
         // payment twice; a stale visible row is corrected by the next
@@ -152,13 +144,18 @@ export function useDeleteSettlement(tripId: string) {
       }),
     }),
     onSuccess: (_data, _vars, ctx) => settlementOverlay.markSucceeded(ctx.handle),
-    onError: (err, vars, ctx) => {
+    onError: (err, v, ctx) => {
       if (!ctx) return
       if (!isWorkerAmbiguousError(err)) {
         settlementOverlay.drop(ctx.handle)
         return
       }
-      scheduleDeleteRetry(ctx.handle, tripId, vars.settlementId)
+      scheduleDeleteRetry(ctx.handle, v.tripId, v.settlementId)
     },
   })
+  return {
+    ...m,
+    mutate:      ({ settlementId }: { settlementId: string }) => m.mutate({ settlementId, tripId, uid }),
+    mutateAsync: ({ settlementId }: { settlementId: string }) => m.mutateAsync({ settlementId, tripId, uid }),
+  }
 }

@@ -23,6 +23,7 @@
     "test:emulator": "firebase emulators:exec --project=demo-tripmate-emulator --only firestore \"vitest run --config vitest.emulator.config.ts\"",
     "e2e:settlement": "node scripts/e2e-settlement.mjs",
     "e2e:offline": "node scripts/e2e-offline.mjs",
+    "e2e:integrity": "node scripts/e2e-integrity.mjs",
     "emulator:seed": "npm --prefix firebase-functions run emulator:seed",
     "functions:build": "npm --prefix firebase-functions run build",
     "functions:test": "npm --prefix firebase-functions test",

@@ -245,15 +245,25 @@ export async function writeNotificationDocs(
   // dispatchPushEvent can re-run this on a platform retry. Use a transaction
   // + create-only writes so a concurrent retry can never overwrite readAt:null
   // over a doc the recipient already opened between attempts.
+  //
+  // Each chunk also re-reads the trip doc: recipients were resolved from an
+  // earlier snapshot, and a member removed (or a trip delete started) since
+  // then must not get a fresh row carrying trip content. Reading it in the tx
+  // makes a concurrent roster strip / deletingAt stamp conflict and retry.
+  const tripRef = db.doc(`trips/${event.tripId}`)
   for (let i = 0; i < recipientUids.length; i += MAX_BATCH_WRITES) {
     const recipientChunk = recipientUids.slice(i, i + MAX_BATCH_WRITES)
     const refs = recipientChunk.map(uid => db.doc(`users/${uid}/notifications/${event.eventId}`))
 
     await db.runTransaction(async tx => {
-      const existing = await Promise.all(refs.map(ref => tx.get(ref)))
+      const [trip, ...existing] = await Promise.all([tripRef, ...refs].map(ref => tx.get(ref)))
+      if (!trip!.exists || trip!.get('deletingAt') != null) return
+      const roster = trip!.get('memberIds')
+      // Account scope (member.removed_self) is addressed to someone outside the roster.
+      const allowed = (uid: string) => event.scope === 'account' || (Array.isArray(roster) && roster.includes(uid))
       existing.forEach((snap, index) => {
-        if (snap.exists) return
         const uid = recipientChunk[index]!
+        if (snap.exists || !allowed(uid)) return
         tx.create(refs[index]!, {
           recipientUid:  uid,
           tripId:        event.tripId,

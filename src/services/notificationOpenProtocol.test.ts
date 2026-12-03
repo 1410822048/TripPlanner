@@ -168,6 +168,14 @@ describe('createNotificationNonceStore', () => {
     expect(await restarted.take(NONCE)).toBeNull()
   })
 
+  it('concurrent takes after a SW restart hand the payload to only one caller', async () => {
+    const { cache } = fakeCache()
+    await createNotificationNonceStore({ openCache: async () => cache }).save(NONCE, tripPayload)
+    const restarted = createNotificationNonceStore({ openCache: async () => cache })
+    const results = await Promise.all([restarted.take(NONCE), restarted.take(NONCE)])
+    expect(results.filter(r => r !== null)).toEqual([tripPayload])
+  })
+
   it('does not resurrect an expired cache entry', async () => {
     const { cache } = fakeCache()
     let now = 1_000

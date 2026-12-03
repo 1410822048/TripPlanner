@@ -27,6 +27,7 @@ import { useMembers } from '@/features/members/hooks/useMembers'
 import { memberToTripMember } from '@/features/members/utils'
 import { MOCK_PLAN_ITEMS } from '../mocks'
 import type { PlanItem, PlanCategory, CreatePlanItemInput } from '@/types'
+import { buildPlanItemUpdate } from '../services/planningService'
 import type { TripMember } from '@/features/trips/types'
 import PlanningFormModal from './PlanningFormModal'
 import PlanningRow from './PlanningRow'
@@ -124,8 +125,10 @@ export default function PlanningPage() {
     // Minted here so the optimistic row and the stored doc share one id,
     // the same hoist the settlement flow relies on.
     const itemId = editTarget?.id ?? crypto.randomUUID()
-    return trackUnlessOffline(report => simulateFailureMaybe().then(() => editTarget
-      ? updateMut.mutateAsync({ itemId, updates: input, uid, reportInForm: report })
+    const updates = editTarget && buildPlanItemUpdate(editTarget, input)
+    if (updates && Object.keys(updates).length === 0) { modal.close(); return }
+    return trackUnlessOffline(report => simulateFailureMaybe().then(() => updates
+      ? updateMut.mutateAsync({ itemId, updates, uid, reportInForm: report })
       : createMut.mutateAsync({ itemId, input, createdBy: uid, reportInForm: report })),
     reportInForm, modal.close)
   }

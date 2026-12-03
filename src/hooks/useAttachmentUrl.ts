@@ -60,17 +60,14 @@ function reportAttachmentFailure(path: string, e: unknown): void {
 async function fetchBlob(path: string): Promise<Blob | null> {
   const existing = blobInFlight.get(path)
   if (existing) return existing
-  const p = (async () => {
-    try {
-      return await fetchAttachmentBlob(path)
-    } catch (e) {
-      reportAttachmentFailure(path, e)
-      return null
-    } finally {
-      blobInFlight.delete(path)
-    }
-  })()
+  const p = fetchAttachmentBlob(path).catch((e: unknown) => {
+    reportAttachmentFailure(path, e)
+    return null
+  })
   blobInFlight.set(path, p)
+  // clearAttachmentUrlCache may have dropped this entry and a newer fetch
+  // taken the slot; only remove our own promise.
+  void p.finally(() => { if (blobInFlight.get(path) === p) blobInFlight.delete(path) })
   return p
 }
 

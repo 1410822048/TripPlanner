@@ -6,7 +6,7 @@ import type { Query, QuerySnapshot } from 'firebase/firestore'
 
 const sdk = vi.hoisted(() => ({ onSnapshot: vi.fn() }))
 vi.mock('@/services/firebase', () => ({ getFirebase: async () => sdk }))
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'test-user' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'test-user' }))
 vi.mock('@/services/sentry', () => ({ captureError: vi.fn() }))
 import { subscribeToCollection } from '@/services/realtimeQuery'
 import { createRealtimeListHook } from '@/hooks/createRealtimeListHook'

@@ -316,13 +316,16 @@ interface EncodedCreate {
 }
 
 function requestAttachmentGroups(req: {
-  attachments: Partial<Record<BookingAttachmentRole, string[]>>
+  attachments:       Partial<Record<BookingAttachmentRole, string[]>>
+  clearAttachments?: BookingAttachmentRole[]
 }): Partial<Record<BookingAttachmentRole, string[]>> {
   const groups = req.attachments
-  if (!groups.coverImage && !groups.document) {
+  // A pure clear (no new file) is a file write too: it lands here so the
+  // stale-path guard covers it.
+  if (!groups.coverImage && !groups.document && !(req.clearAttachments?.length)) {
     throw new BookingValidationError(
       'attachments',
-      'must include coverImage and/or document intent ids',
+      'must include coverImage and/or document intent ids, or clearAttachments',
     )
   }
   const seen = new Set<string>()

@@ -19,8 +19,8 @@
 //     clients never receive bucket credentials or bulk-delete authority.
 //
 // Cascade order (matches the contract documented in the design):
-//   1.   Verify ownership — GET trip doc, compare ownerId == callerUid
-//   1.5. Stamp deletingAt — write-quiesce flag. firestore.rules
+//   1.   Verify ownership (ownerId == callerUid) and, in the SAME tx,
+//   1.5. stamp deletingAt — write-quiesce flag. firestore.rules
 //        `tripNotDeleting(tripId)` AND'd into every subcollection CREATE and
 //        checked while minting upload intents. Blocks new docs/uploads.
 //   2.   R2 purge (sweep #1) — recursive delete of trips/{tripId}/*
@@ -47,13 +47,12 @@ import {
   deleteUserTripNotifications,
   deleteDoc,
   docIdFromName,
-  getDocFields,
   listDocNames,
   readString,
   readStringArray,
-  updateDocFields,
   type FsValue,
 }                                                                   from './firestore'
+import { runFirestoreTransaction, docResourceName, type TxWrite } from './firestore-tx'
 import { purgeR2Prefix }                                            from './r2-storage'
 import { CascadeError, withTokenRetry }                             from './cascade'
 import { mapWithConcurrency }                                       from './concurrency'
@@ -88,7 +87,7 @@ const TRIP_SUBCOLLECTIONS = [
   'schedules', 'expenses', 'wishes', 'bookings',
   'planning', 'settlements', 'settlementPairLocks',
   'routeApplications', '_purges', 'uploadIntents', '_wishDeletes',
-  'invites', 'inviteState', 'members',
+  '_counters', 'invites', 'inviteState', 'members',
 ] as const
 
 export interface CascadeTripResult {
@@ -120,58 +119,47 @@ async function runCascade(
   const accessToken = await getAdminToken(serviceAccountJson)
   const projectId   = getProjectId(serviceAccountJson)
 
-  // ── 1. Ownership check ────────────────────────────────────────
-  // Idempotent path: trip doc missing → treat as already-deleted
-  // success rather than 404. Client retries and concurrent deletes
-  // both land here; throwing 404 would force the client to invent
-  // recovery logic for a state that's exactly what they wanted.
+  // ── 1. Ownership check + 1.5. write-quiesce stamp, ONE transaction ──
+  // The owner check and the deletingAt stamp must commit together: with a
+  // plain GET in between, an /owner-transfer landing after the read let the
+  // OLD owner's delete wipe the NEW owner's trip. In the tx, a transfer that
+  // commits first ABORTs us (retry re-reads ownerId → 403); a stamp that
+  // commits first makes the transfer's requireTripOwner answer 410.
+  //
+  // Idempotent path: trip doc missing → already-deleted success. A stamp
+  // already present (an earlier run stopped part-way) is simply rewritten
+  // by the same owner, so a retry continues the cascade.
+  //
+  // deletingAt is what the rules' tripNotDeleting(tripId) checks on every
+  // subcollection CREATE (and intent minting checks), so editors on other
+  // devices can't add docs that would survive the drain. It dies with the
+  // trip doc; client rules pin unchanged('deletingAt').
   let tripFields: Record<string, FsValue> | null
   try {
-    tripFields = await getDocFields(accessToken, projectId, `trips/${req.tripId}`)
+    tripFields = await runFirestoreTransaction(accessToken, projectId, async (tx) => {
+      const trip = await tx.get(`trips/${req.tripId}`)
+      if (!trip.exists) return { writes: [], result: null }
+      const ownerId = readString(trip.fields, 'ownerId')
+      if (!ownerId) throw new CascadeError(500, 'trip doc has no ownerId field')
+      if (ownerId !== callerUid) throw new CascadeError(403, 'caller is not the trip owner')
+      const stamp: TxWrite = {
+        document:        docResourceName(projectId, `trips/${req.tripId}`),
+        fields:          { deletingAt: { timestampValue: new Date().toISOString() } },
+        updateMask:      ['deletingAt'],
+        currentDocument: { exists: true },
+      }
+      return { writes: [stamp], result: trip.fields }
+    })
   } catch (e) {
-    handleStepError('ownership read', e)
+    if (e instanceof CascadeError) throw e
+    handleStepError('ownership + write-quiesce stamp', e)
   }
   if (!tripFields) {
     return { deletedDocs: 0, deletedObjects: 0 }
   }
-  const ownerId = readString(tripFields, 'ownerId')
-  if (!ownerId) {
-    throw new CascadeError(500, 'trip doc has no ownerId field')
-  }
-  if (ownerId !== callerUid) {
-    throw new CascadeError(403, 'caller is not the trip owner')
-  }
   const notificationCleanupUids = new Set(
     readStringArray(tripFields, 'memberIds').filter(uid => uid.length > 0),
   )
-  // Token might have been invalidated above — re-fetch (cheap, cached)
-  // so the rest of the run uses the freshest token. withTokenRetry will
-  // retry the WHOLE cascade on 401, but that's the long path; this is
-  // belt-and-suspenders for the common case.
-
-  // ── 1.5. Write-quiesce: stamp `deletingAt` on the trip doc ────
-  // Before draining anything, set a flag that the rules layer's
-  // `tripNotDeleting(tripId)` helper checks on every subcollection
-  // CREATE. This closes the race where an editor on another device
-  // creates a new expense (or booking / etc.) BETWEEN the Worker's
-  // subcollection-drain and trip-doc-delete steps -- without the
-  // flag, that new doc would survive the cascade and become an
-  // orphan that subsequent retries skip past (the trip-doc 404 path
-  // is idempotent no-op).
-  //
-  // Idempotent: re-running this step on a doc that already has
-  // deletingAt set just rewrites the same field shape. The flag
-  // dies with the trip doc at the final step -- no clear step
-  // needed. Client rules pin unchanged('deletingAt') on every trip
-  // update path so editors can't tamper.
-  try {
-    const stamp: Record<string, FsValue> = {
-      deletingAt: { timestampValue: new Date().toISOString() },
-    }
-    await updateDocFields(accessToken, projectId, `trips/${req.tripId}`, stamp)
-  } catch (e) {
-    handleStepError('write-quiesce stamp', e)
-  }
 
   // ── 2. R2 purge ──────────────────────────────────────────────
   // Run before Firestore so an R2 failure leaves the trip doc

@@ -1530,9 +1530,7 @@ describe('bookingFileUpdate: stale-replace snapshot coverage', () => {
 
 	it('rejects a CLEARED role with no snapshot', async () => {
 		// Clearing detaches the live file and purges its blob, so it needs
-		// the same proof-of-freshness as a replace. (This endpoint always
-		// carries at least one replace -- pure detach/text-only edits go
-		// through the client SDK -- so the gap shows up as a mixed save.)
+		// the same proof-of-freshness as a replace.
 		seedUpdateAuth()
 
 		await expect(bookingFileUpdate(
@@ -1573,6 +1571,37 @@ describe('bookingFileUpdate: stale-replace snapshot coverage', () => {
 			name:  'BookingValidationError',
 			field: 'expectedCurrentPaths.coverImage',
 		})
+		expect(capturedTxResult).toBeNull()
+	})
+
+	it('clear-only update (no replace) → attachment removed via mask, stale path → 409', async () => {
+		// Pure detach lands here too (rules deny client-side removal), so the
+		// snapshot guard covers removal.
+		seedUpdateAuth()
+		const ok = await bookingFileUpdate(
+			CALLER_UID,
+			{
+				tripId: TRIP_ID, bookingId: BOOKING_ID, patch: {}, attachments: {},
+				clearAttachments: ['document'], expectedCurrentPaths: { document: FULL_PATH },
+			},
+			'{}', BUCKET,
+		)
+		expect(ok).toEqual({ ok: true })
+		const writes = capturedTxResult!.writes as Array<{ updateMask?: string[]; fields: Record<string, unknown> }>
+		const patch = writes[writes.length - 1]!
+		expect(patch.updateMask).toContain('document')
+		expect(patch.fields.document).toBeUndefined()
+
+		capturedTxResult = null
+		seedUpdateAuth()
+		await expect(bookingFileUpdate(
+			CALLER_UID,
+			{
+				tripId: TRIP_ID, bookingId: BOOKING_ID, patch: {}, attachments: {},
+				clearAttachments: ['document'], expectedCurrentPaths: { document: `trips/${TRIP_ID}/bookings/${BOOKING_ID}/stale.webp` },
+			},
+			'{}', BUCKET,
+		)).rejects.toMatchObject({ status: 409 })
 		expect(capturedTxResult).toBeNull()
 	})
 

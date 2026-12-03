@@ -6,7 +6,7 @@ import { createElement, type ReactNode } from 'react'
 import type { PlanItem } from '@/types'
 import { MOCK_TIMESTAMP } from '@/mocks/utils'
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'uid-1' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'uid-1' }))
 
 const serviceMocks = vi.hoisted(() => ({
   getPlanItemsByTrip:           vi.fn(),

@@ -284,7 +284,10 @@ async function doRouteCreate(
     if (expenseReads.length > EXPENSE_READ_LIMIT) {
       throw new CascadeError(409, 'too many expenses to compute this route safely', 'PAIR_LEDGER_TOO_LARGE')
     }
-    if (settlementReads.length > SETTLEMENT_READ_LIMIT) {
+    // >=: this route adds one more active doc, and the ledger listener
+    // refuses to compute past SETTLEMENT_READ_LIMIT. (An existing id never
+    // reaches here — the doc-level idempotency check answered it earlier.)
+    if (settlementReads.length >= SETTLEMENT_READ_LIMIT) {
       throw new CascadeError(409, 'too many settlements to compute this route safely', 'PAIR_LEDGER_TOO_LARGE')
     }
 

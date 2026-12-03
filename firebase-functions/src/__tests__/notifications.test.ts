@@ -43,7 +43,14 @@ beforeEach(() => {
   firestoreMock.db.runTransaction.mockClear()
   firestoreMock.txGet.mockClear()
   firestoreMock.txCreate.mockClear()
+  seedTrip({})
 })
+
+// Every uid the tests address is on the roster unless a test says otherwise.
+const ROSTER = [...Array.from({ length: 501 }, (_, i) => `u${i}`), 'to-1', 'a', 'b', 'c']
+function seedTrip(fields: Record<string, unknown>) {
+  firestoreMock.docData.set('trips/trip-1', { memberIds: ROSTER, ...fields })
+}
 
 function baseEvent(overrides: Partial<NormalizedPushEvent> = {}): NormalizedPushEvent {
   return {
@@ -76,7 +83,7 @@ describe('writeNotificationDocs', () => {
   })
 
   test('writes one doc per recipient, falling back to a generic name when the member doc is missing', async () => {
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo Trip' })
+    seedTrip({ title: 'Tokyo Trip' })
 
     await writeNotificationDocs(baseEvent(), ['u1', 'u2'])
 
@@ -102,7 +109,7 @@ describe('writeNotificationDocs', () => {
   // already committed once). A blind overwrite would stamp readAt: null
   // back over a doc the recipient already opened between attempts.
   test('never rewrites a recipient doc that already exists — a retry cannot clobber a readAt the recipient already set', async () => {
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo Trip' })
+    seedTrip({ title: 'Tokyo Trip' })
     firestoreMock.docData.set('users/u1/notifications/evt-1', { readAt: { toMillis: () => 123 } })
 
     await writeNotificationDocs(baseEvent(), ['u1', 'u2'])
@@ -148,7 +155,7 @@ describe('writeNotificationDocs', () => {
     firestoreMock.docData.set('trips/trip-1/members/a', { displayName: '田中' })
     firestoreMock.docData.set('trips/trip-1/members/c', { displayName: '佐藤' })
     // b has left: no member doc, name kept on the trip.
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo', formerMemberNames: { b: '鈴木' } })
+    seedTrip({ title: 'Tokyo', formerMemberNames: { b: '鈴木' } })
 
     await writeNotificationDocs(baseEvent({
       entityType: 'settlement', entityId: 'route-1', action: 'created', templateKey: 'settlement.created',
@@ -214,7 +221,7 @@ describe('writeNotificationDocs', () => {
   })
 
   test('role change writes a subject-based body + trip scope, tolerating a null actor', async () => {
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo Trip' })
+    seedTrip({ title: 'Tokyo Trip' })
 
     await writeNotificationDocs(baseEvent({
       entityType: 'member',
@@ -237,7 +244,7 @@ describe('writeNotificationDocs', () => {
   })
 
   test('removal writes a third-person body for remaining members and account scope for the removed self', async () => {
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo Trip' })
+    seedTrip({ title: 'Tokyo Trip' })
 
     await writeNotificationDocs(baseEvent({
       entityType: 'member', entityId: 'u2', action: 'removed', templateKey: 'member.removed',
@@ -258,7 +265,7 @@ describe('writeNotificationDocs', () => {
   })
 
   test('self-leave writes a "○○ left" body for remaining members', async () => {
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo Trip' })
+    seedTrip({ title: 'Tokyo Trip' })
 
     await writeNotificationDocs(baseEvent({
       entityType: 'member', entityId: 'u2', action: 'removed', templateKey: 'member.left',
@@ -269,7 +276,7 @@ describe('writeNotificationDocs', () => {
   })
 
   test('wish.deadline_closed is a fixed system body, no actor resolution', async () => {
-    firestoreMock.docData.set('trips/trip-1', { title: 'Tokyo Trip' })
+    seedTrip({ title: 'Tokyo Trip' })
 
     await writeNotificationDocs(baseEvent({
       entityType: 'wish', entityId: 'trip-1', action: 'updated',
@@ -293,5 +300,31 @@ describe('writeNotificationDocs', () => {
     } finally {
       nowSpy.mockRestore()
     }
+  })
+
+  test('skips recipients removed from the roster since dispatch resolved them', async () => {
+    seedTrip({ title: 'Tokyo Trip', memberIds: ['u1'] })
+    await writeNotificationDocs(baseEvent(), ['u1', 'u2'])
+    expect(firestoreMock.txCreate).toHaveBeenCalledTimes(1)
+    expect(firestoreMock.txCreate.mock.calls[0]![0].__path).toBe('users/u1/notifications/evt-1')
+    // The roster read is part of the transaction (so a concurrent strip conflicts).
+    expect(firestoreMock.txGet.mock.calls.some(([ref]) => ref.__path === 'trips/trip-1')).toBe(true)
+  })
+
+  test('account scope still reaches the removed member', async () => {
+    seedTrip({ memberIds: ['u3'] })
+    await writeNotificationDocs(baseEvent({
+      eventId: 'evt-1:self', templateKey: 'member.removed_self', route: '/account', scope: 'account',
+      entityType: 'member', entityId: 'u2', action: 'removed', actorUid: null, actorUnknown: true, subjectUid: 'u2',
+    }), ['u2'])
+    expect(firestoreMock.txCreate).toHaveBeenCalledTimes(1)
+  })
+
+  test('writes nothing once the trip is gone or being deleted', async () => {
+    seedTrip({ deletingAt: { toMillis: () => 1 } })
+    await writeNotificationDocs(baseEvent(), ['u1'])
+    firestoreMock.docData.delete('trips/trip-1')
+    await writeNotificationDocs(baseEvent(), ['u1'], 'Tokyo Trip')
+    expect(firestoreMock.txCreate).not.toHaveBeenCalled()
   })
 })

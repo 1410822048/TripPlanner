@@ -81,10 +81,10 @@ export function useCreateWish(tripId: string) {
   }>({
     tripId,
     keyFactory: wishKeys.all,
-    mutate:     ({ wishId, input, file, proposedBy }) => createWish(tripId, input, file, proposedBy, wishId),
+    mutate:     ({ wishId, input, file, proposedBy }, { tripId }) => createWish(tripId, input, file, proposedBy, wishId),
     overlay: {
       controller: wishOverlay,
-      op: ({ wishId, input, proposedBy }, { uid }) => ({
+      op: ({ wishId, input, proposedBy }, { tripId, uid }) => ({
         kind: 'create',
         // createdAt is mockTimestampNow(), not the epoch, so rankWishes
         // puts the row at the head of its vote group — the same place the
@@ -118,11 +118,11 @@ export function useUpdateWish(tripId: string) {
   }>({
     tripId,
     keyFactory:  wishKeys.all,
-    mutate:      ({ wishId, updates, uid, attachment, existingImage }) =>
+    mutate:      ({ wishId, updates, uid, attachment, existingImage }, { tripId }) =>
       updateWish(tripId, wishId, updates, { uid, attachment, existingImage }),
     overlay: {
       controller: wishOverlay,
-      op: ({ wishId, updates }, { uid }) => ({
+      op: ({ wishId, updates }, { tripId, uid }) => ({
         kind: 'patch',
         id:   wishId,
         apply: row => ({ ...row, ...updates }),
@@ -134,20 +134,19 @@ export function useUpdateWish(tripId: string) {
       }),
     },
     action:      MUTATION_ACTION.UPDATE,
-  // 帶新圖片才走 Worker；detach（null）與純文字（undefined）都是 client updateDoc。
-  // 非圖片 File 在 service 內退回 client 路徑，但這裡仍視為 Worker（維持
-  // 'online'）：表單 UI 不會送出非圖片檔，不值得為它多一次 compressImage。
-  }, ({ attachment }) => attachment instanceof File)
+  // 換圖與移除既有圖片都走 Worker（舊路徑檢查）；純文字才是 client updateDoc。
+  // 非圖片 File 一律視為 Worker（維持 'online'）：service 會把它當移除處理。
+  }, ({ attachment, existingImage }) => attachment instanceof File || (attachment === null && !!existingImage))
 }
 
 export function useDeleteWish(tripId: string) {
   return useTripListMutation<Wish, { wishId: string }>({
     tripId,
     keyFactory: wishKeys.all,
-    mutate:     ({ wishId }, { uid }) => deleteWish(tripId, wishId, uid),
+    mutate:     ({ wishId }, { tripId, uid }) => deleteWish(tripId, wishId, uid),
     overlay: {
       controller: wishOverlay,
-      op: ({ wishId }, { uid }) => ({
+      op: ({ wishId }, { tripId, uid }) => ({
         kind: 'remove',
         id:   wishId,
         confirms: base => !base.some(w => w.id === wishId),
@@ -164,10 +163,10 @@ export function useToggleWishVote(tripId: string) {
   return useTripListMutation<Wish, { wishId: string; uid: string; isVoting: boolean }>({
     tripId,
     keyFactory: wishKeys.all,
-    mutate:     ({ wishId, uid, isVoting }) => toggleWishVote(tripId, wishId, uid, isVoting),
+    mutate:     ({ wishId, uid, isVoting }, { tripId }) => toggleWishVote(tripId, wishId, uid, isVoting),
     overlay: {
       controller: wishOverlay,
-      op: ({ wishId, uid, isVoting }) => ({
+      op: ({ wishId, uid, isVoting }, { tripId }) => ({
         kind: 'patch',
         id:   wishId,
         // A reducer over the arriving base, not a snapshot of `votes`:

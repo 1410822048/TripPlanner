@@ -11,7 +11,7 @@ type Subscribe = (
   onError: (error: Error) => void,
 ) => Promise<() => void>
 const mocks = vi.hoisted(() => ({ read: vi.fn<() => Promise<Member[]>>(), subscribe: vi.fn<Subscribe>() }))
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'u' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'u' }))
 vi.mock('@/services/sentry', () => ({ captureError: vi.fn() }))
 vi.mock('@/features/trips/hooks/useTrips', () => ({ useMyTrips: () => ({ data: [{ id: 't' }], isPending: false }) }))
 vi.mock('../services/memberService', () => ({ getMembersByTrip: mocks.read, subscribeToMembers: mocks.subscribe }))

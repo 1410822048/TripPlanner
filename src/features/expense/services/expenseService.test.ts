@@ -248,6 +248,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid', attachment: new File([], 'r.jpg'),
     })).rejects.toThrow()
 
@@ -267,6 +268,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid', attachment: new File([], 'r.jpg'),
     })).rejects.toThrow()
 
@@ -311,6 +313,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid', attachment: new File([], 'r.jpg'),
     })).rejects.toThrow(/token refresh failed/)
 
@@ -355,6 +358,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       attachment: new File([], 'r.jpg'),
       existingPaths: { path: 'trips/t1/expenses/exp-1/old.webp' },
@@ -371,6 +375,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       attachment: null,
     })
@@ -387,6 +392,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       existingPaths: { path: 'trips/t1/expenses/exp-1/old.webp' },
     })
@@ -400,9 +406,18 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
     fetchMock.mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }))
 
     const { updateExpense } = await import('./expenseService')
-    await updateExpense('t1', 'exp-1', { title: 'Edit', note: undefined }, { uid: 'editor-uid' })
+    await updateExpense('t1', 'exp-1', { title: 'Edit', note: undefined }, { expectedUpdatedAtMillis: 1, uid: 'editor-uid' })
 
     expect((sentBody().patch as Record<string, unknown>).note).toBe('')
+  })
+
+  it('updateExpense sends the version the form opened (Worker version CAS)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }))
+
+    const { updateExpense } = await import('./expenseService')
+    await updateExpense('t1', 'exp-1', { title: 'Edit' }, { expectedUpdatedAtMillis: 1_717_000_000_123, uid: 'editor-uid' })
+
+    expect(sentBody().expectedUpdatedAtMillis).toBe(1_717_000_000_123)
   })
 
   it('expenseUpdateApplied treats a cleared note as applied only once the stored note is gone', async () => {
@@ -430,6 +445,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       attachment: new File([], 'r.jpg'),
       existingPaths: oldPaths,
@@ -458,6 +474,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       attachment: null,
       existingPaths: oldPaths,
@@ -480,6 +497,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', { title: 'Edit' }, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       attachment: new File([], 'r.jpg'),
       existingPaths: { path: 'trips/t1/expenses/exp-1/OLD.webp' },
@@ -648,6 +666,7 @@ describe('ambiguous → enqueueOrphanPurges routing', () => {
 
     const { updateExpense } = await import('./expenseService')
     await expect(updateExpense('t1', 'exp-1', partialForeignPatch, {
+      expectedUpdatedAtMillis: 1,
       uid: 'editor-uid',
       attachment: new File([], 'r.jpg'),
     })).rejects.toThrow(/foreign expense payload requires sourceCurrency/)

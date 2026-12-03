@@ -28,6 +28,11 @@ vi.mock('@/services/clientCompatibility', () => ({
   getClientWriteBlockReason: () => compatibility.writeBlockReason,
 }))
 
+const store = vi.hoisted(() => ({ selectedTripId: null as string | null }))
+vi.mock('@/store/tripStore', () => ({
+  useTripStore: { getState: () => ({ selectedTripId: store.selectedTripId }) },
+}))
+
 import { useTripActions } from './useTripActions'
 import { FORM_SCOPE_CHANGED_MESSAGE } from '@/hooks/useFormModal'
 import { OFFLINE_NEEDS_CONNECTION_MESSAGE } from '@/utils/offlineHandOff'
@@ -59,7 +64,7 @@ const signedIn = { status: 'signed-in', user: { uid: 'uid-1' } } as unknown as A
 
 function render(over: Partial<Parameters<typeof useTripActions>[0]> = {}) {
   const spies = {
-    setSelectedTripId:   vi.fn(),
+    setSelectedTripId:   vi.fn((id: string | null) => { store.selectedTripId = id }),
     setTripOrder:        vi.fn(),
     resetActiveDate:     vi.fn(),
     clearScheduleDetail: vi.fn(),
@@ -117,6 +122,16 @@ describe('useTripActions delete', () => {
     act(() => mutationMocks.remove.mock.calls[0]![1].onError())
 
     expect(setSelectedTripId).toHaveBeenLastCalledWith('a')
+  })
+
+  it('does not yank the user back when they picked another trip before the delete failed', () => {
+    const { hook, setSelectedTripId } = render({ myTrips: [trip('a'), trip('b'), trip('c')] })
+
+    act(() => hook.result.current.deleteTrip('a'))
+    store.selectedTripId = 'c'
+    act(() => mutationMocks.remove.mock.calls[0]![1].onError())
+
+    expect(setSelectedTripId).toHaveBeenLastCalledWith('b')
   })
 
   it('never discards the chosen day, on any delete outcome', () => {
@@ -181,7 +196,7 @@ describe('useTripActions save', () => {
     const { hook, resetActiveDate } = render()
     let accepted = true
 
-    act(() => { accepted = hook.result.current.saveTrip(item('a', { title: 'Draft' })) })
+    act(() => { accepted = hook.result.current.saveTrip(item('a', { title: 'Draft' }), item('a')) })
 
     expect(accepted).toBe(false)
     expect(resetActiveDate).not.toHaveBeenCalled()
@@ -193,7 +208,7 @@ describe('useTripActions save', () => {
     const { hook } = render()
     let accepted = false
 
-    act(() => { accepted = hook.result.current.saveTrip(item('a', { title: 'Renamed' })) })
+    act(() => { accepted = hook.result.current.saveTrip(item('a', { title: 'Renamed' }), item('a')) })
 
     expect(accepted).toBe(true)
     expect(mutationMocks.update).toHaveBeenCalledWith({
@@ -204,9 +219,24 @@ describe('useTripActions save', () => {
   it('skips the write when nothing changed', () => {
     const { hook } = render()
 
-    act(() => hook.result.current.saveTrip(item('a')))
+    act(() => hook.result.current.saveTrip(item('a'), item('a')))
 
     expect(mutationMocks.update).not.toHaveBeenCalled()
+  })
+
+  it("does not write back the open-time value over another member's newer save", () => {
+    // The sheet opened on "Kyoto"; someone else renamed the live trip since.
+    // Changing only the dates must not send the stale title.
+    const { hook } = render()
+
+    act(() => hook.result.current.saveTrip(
+      item('a', { title: 'Kyoto', endDate: '2026-01-09' }),
+      item('a', { title: 'Kyoto' }),
+    ))
+
+    expect(mutationMocks.update).toHaveBeenCalledWith({
+      tripId: 'a', updates: { endDate: '2026-01-09' },
+    })
   })
 })
 
@@ -337,7 +367,7 @@ describe('useTripActions demo mode', () => {
   it('defers to the local store instead of mutating Firestore', () => {
     const { hook } = render({ isDemo: true })
 
-    act(() => hook.result.current.saveTrip(item('a', { title: 'x' })))
+    act(() => hook.result.current.saveTrip(item('a', { title: 'x' }), item('a')))
     act(() => hook.result.current.deleteTrip('a'))
     act(() => hook.result.current.reorderTrips(0, 1))
 

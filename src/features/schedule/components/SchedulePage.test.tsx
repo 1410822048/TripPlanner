@@ -7,7 +7,7 @@ const harness = vi.hoisted(() => ({
   uid: 'u1' as string | undefined,
 }))
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => harness.uid }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => harness.uid }))
 vi.mock('../routeModel', () => ({ routeOptimizationAvailability: () => ({ status: 'ready' }) }))
 vi.mock('../hooks/useSchedulePageState', () => ({
   useSchedulePageState: () => ({

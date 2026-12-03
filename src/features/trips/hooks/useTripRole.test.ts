@@ -5,7 +5,7 @@ import type { Member } from '@/types'
 
 const harness = vi.hoisted(() => ({ members: [] as Partial<Member>[] }))
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'me' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'me' }))
 vi.mock('@/features/members/hooks/useMembers', () => ({ useMembers: () => ({ data: harness.members }) }))
 vi.mock('@/features/trips/hooks/useCurrentTrip', () => ({ useCurrentTrip: () => null }))
 

@@ -58,6 +58,7 @@ import {
 	wishFileUpdate,
 	wishDelete,
 	WishDeleteRequestSchema,
+	WishFileUpdateRequestSchema,
 	WishValidationError,
 } from '../src/wish-write'
 import * as storage from '../src/r2-storage'
@@ -1542,5 +1543,38 @@ describe('wishDelete: authorization', () => {
 		seedDelete({ memberMissing: true, deadlinePassed: true })
 		await expect(wishDelete(CALLER_UID, DELETE_REQ, '{}', BUCKET))
 			.rejects.toMatchObject({ message: expect.stringContaining('not a trip member') })
+	})
+})
+
+describe('wishFileUpdate: clearImage (detach)', () => {
+	it('clearImage → image in mask with no value, no intents consumed', async () => {
+		seedUpdateAuth()
+		await wishFileUpdate(
+			CALLER_UID,
+			{ tripId: TRIP_ID, wishId: WISH_ID, patch: {}, clearImage: true, expectedCurrentPath: FULL_PATH },
+			'{}', BUCKET,
+		)
+		const writes = capturedTxResult!.writes as Array<{ updateMask?: string[]; fields: Record<string, unknown> }>
+		expect(writes).toHaveLength(1)
+		expect(writes[0]!.updateMask).toContain('image')
+		expect(writes[0]!.fields.image).toBeUndefined()
+		expect(storage.headR2Object).not.toHaveBeenCalled()
+	})
+
+	it('clearImage with a stale expectedCurrentPath (Tab B replaced) → 409, nothing written', async () => {
+		seedUpdateAuth()
+		await expect(wishFileUpdate(
+			CALLER_UID,
+			{ tripId: TRIP_ID, wishId: WISH_ID, patch: {}, clearImage: true, expectedCurrentPath: `trips/${TRIP_ID}/wishes/${WISH_ID}/stale-old.webp` },
+			'{}', BUCKET,
+		)).rejects.toMatchObject({ status: 409 })
+		expect(capturedTxResult).toBeNull()
+	})
+
+	it('schema requires exactly one of intentIds / clearImage', () => {
+		const base = { tripId: TRIP_ID, wishId: WISH_ID, patch: {}, expectedCurrentPath: FULL_PATH }
+		expect(WishFileUpdateRequestSchema.safeParse(base).success).toBe(false)
+		expect(WishFileUpdateRequestSchema.safeParse({ ...base, intentIds: [FULL_INTENT_ID], clearImage: true }).success).toBe(false)
+		expect(WishFileUpdateRequestSchema.safeParse({ ...base, clearImage: true }).success).toBe(true)
 	})
 })

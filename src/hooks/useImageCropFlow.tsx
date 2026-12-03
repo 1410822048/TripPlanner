@@ -22,7 +22,7 @@
 // it's only ever paired with ImageCropDialog. Returning the JSX
 // directly keeps the caller from re-importing the component and
 // re-wiring src / handlers — same shape every time.
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import ImageCropDialog from '@/components/ui/ImageCropDialog'
 import { cropImage, type PixelCrop } from '@/utils/image'
 import { useBlobUrl } from './useBlobUrl'
@@ -39,25 +39,44 @@ export function useImageCropFlow(
   onCropped: (file: File) => void,
 ): UseImageCropFlowResult {
   const [pending, setPending] = useState<File | null>(null)
+  // cropImage is async: a cancel or a newer pick while it runs must not let
+  // the old result land (seq), and a double confirm must not deliver twice (busy).
+  const seq  = useRef(0)
+  const busy = useRef(false)
+
+  function show(file: File | null) {
+    seq.current += 1
+    busy.current = false
+    setPending(file)
+  }
 
   // Blob URL for the picked file — feeds react-easy-crop. Lifecycle
   // (create + auto-revoke on change / unmount) lives in useBlobUrl.
   const url = useBlobUrl(pending)
 
   function intercept(file: File) {
-    if (file.type.startsWith('image/')) setPending(file)
-    else onCropped(file)
+    if (file.type.startsWith('image/')) show(file)
+    else { show(null); onCropped(file) }
   }
 
   async function handleConfirm(area: PixelCrop) {
-    if (!pending) return
-    const cropped = await cropImage(pending, area)
-    setPending(null)
+    if (!pending || busy.current) return
+    busy.current = true
+    const mine = seq.current
+    let cropped: File
+    try {
+      cropped = await cropImage(pending, area)
+    } catch (e) {
+      if (seq.current === mine) busy.current = false
+      throw e
+    }
+    if (seq.current !== mine) return
+    show(null)
     onCropped(cropped)
   }
 
   const dialog = url
-    ? <ImageCropDialog src={url} onCancel={() => setPending(null)} onConfirm={handleConfirm} />
+    ? <ImageCropDialog src={url} onCancel={() => show(null)} onConfirm={handleConfirm} />
     : null
 
   return { intercept, dialog }

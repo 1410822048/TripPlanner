@@ -87,10 +87,10 @@ export function useRevokeInvite(tripId: string) {
   return useTripListMutation<Invite, string>({
     tripId,
     keyFactory: inviteKeys.ofTrip,
-    mutate:     token => revokeInvite(tripId, token),
+    mutate:     (token, { tripId }) => revokeInvite(tripId, token),
     overlay: {
       controller: inviteOverlay,
-      op: token => ({
+      op: (token, { tripId }) => ({
         kind: 'remove',
         id:   token,
         confirms: base => !base.some(i => i.id === token),

@@ -293,11 +293,15 @@ export const WishFileUpdateRequestSchema = z.object({
    *  Mirrors /booking-file-update's `expectedCurrentPath` contract;
    *  same shape on purpose so the failure mode is uniform. */
   expectedCurrentPath: z.union([z.string(), z.null()]),
-  /** REQUIRED on this endpoint. Image-replace is the reason
-   *  /wish-file-update exists; text-only edits stay on the client
-   *  setDoc / updateDoc path (no Worker round-trip). */
-  intentIds: z.array(z.string().min(1).max(60)).min(1).max(2),
-})
+  /** The replacement image. Exactly one of `intentIds` / `clearImage`:
+   *  every image change (replace OR detach) lands here so the stale-path
+   *  guard covers it; text-only edits stay on the client SDK path. */
+  intentIds: z.array(z.string().min(1).max(60)).min(1).max(2).optional(),
+  clearImage: z.literal(true).optional(),
+}).refine(
+  r => (r.intentIds !== undefined) !== (r.clearImage === true),
+  { message: 'exactly one of intentIds / clearImage', path: ['intentIds'] },
+)
 export type WishFileUpdateRequest = z.infer<typeof WishFileUpdateRequestSchema>
 
 /** Updatable wish text fields. Mirrors CreateWishBodySchema but all
@@ -343,7 +347,7 @@ function parseWishUpdateBody(raw: unknown): UpdateWishBody {
     if (img !== undefined && img !== null) {
       throw new WishValidationError(
         'image',
-        'patch.image cannot be set directly; upload via /upload-intents and pass intentIds (or use client updateDoc to detach by deleteField)',
+        'patch.image cannot be set directly; upload via /upload-intents and pass intentIds, or pass clearImage to detach',
       )
     }
   }
@@ -436,35 +440,38 @@ async function doUpdate(
     )
 
     // Consume intents inside the tx so markUsed commits atomically
-    // with the wish doc patch. Mirrors expense-update's pattern.
-    const { consumed, markUsedWrites } = await consumeEntityIntents(
-      tx, req.intentIds, callerUid, projectId, bucket,
-      { tripId: req.tripId, entityType: 'wish', entityId: req.wishId },
-    )
-
-    const primary = consumed.find(c => c.kind === 'full')
-    if (!primary) {
-      throw new WishValidationError(
-        'intentIds',
-        'must include a full intent (primary image missing)',
+    // with the wish doc patch. Mirrors expense-update's pattern. A clear
+    // consumes nothing: `image` goes in the mask with no value (= delete).
+    let markUsedWrites: TxWrite[] = []
+    const patchFields: Record<string, FsValue> = {}
+    const clearedFields: string[] = []
+    if (req.intentIds) {
+      const intents = await consumeEntityIntents(
+        tx, req.intentIds, callerUid, projectId, bucket,
+        { tripId: req.tripId, entityType: 'wish', entityId: req.wishId },
       )
+      markUsedWrites = intents.markUsedWrites
+      const primary = intents.consumed.find(c => c.kind === 'full')
+      if (!primary) {
+        throw new WishValidationError(
+          'intentIds',
+          'must include a full intent (primary image missing)',
+        )
+      }
+      const thumb = intents.consumed.find(c => c.kind === 'thumb')
+      patchFields.image = buildAttachmentMapValue('wish', primary, thumb)
+    } else {
+      clearedFields.push('image')
     }
-    const thumb = consumed.find(c => c.kind === 'thumb')
-    const imageValue = buildAttachmentMapValue('wish', primary, thumb)
+    patchFields.updatedBy = { stringValue: callerUid }
 
-    // Build the patch field map. `image` always present (this endpoint's
-    // reason for existing); text fields conditionally present per patch.
-    // `updatedBy` always present so feature-badge unread tracking sees
-    // the edit just like an ordinary text update.
-    const patchFields: Record<string, FsValue> = {
-      image:     imageValue,
-      updatedBy: { stringValue: callerUid },
-    }
+    // Text fields conditionally present per patch. `updatedBy` always
+    // present so feature-badge unread tracking sees the edit just like an
+    // ordinary text update.
     if (patch.category !== undefined) patchFields.category = { stringValue: patch.category }
     if (patch.title    !== undefined) patchFields.title    = { stringValue: patch.title }
     // Cleared fields carry no value but must still be listed in the mask,
     // which is what tells Firestore to remove them.
-    const clearedFields: string[] = []
     for (const field of CLEARABLE_WISH_FIELDS) {
       const value = patch[field]
       if (value === undefined) continue

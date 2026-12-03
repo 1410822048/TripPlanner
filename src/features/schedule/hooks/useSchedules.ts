@@ -69,11 +69,11 @@ export function useCreateSchedule(tripId: string) {
   }>({
     tripId,
     keyFactory: scheduleKeys.all,
-    mutate:     ({ scheduleId, input, createdBy, order }) =>
+    mutate:     ({ scheduleId, input, createdBy, order }, { tripId }) =>
       createSchedule(tripId, input, createdBy, order, scheduleId),
     overlay: {
       controller: scheduleOverlay,
-      op: ({ scheduleId, input, createdBy, order }, { uid }) => ({
+      op: ({ scheduleId, input, createdBy, order }, { tripId, uid }) => ({
         kind: 'create',
         row: {
           id: scheduleId, tripId, order, memberIds: [createdBy], ...input,
@@ -97,10 +97,10 @@ export function useUpdateSchedule(tripId: string) {
   }>({
     tripId,
     keyFactory: scheduleKeys.all,
-    mutate:     ({ scheduleId, updates, uid }) => updateSchedule(tripId, scheduleId, updates, { uid }),
+    mutate:     ({ scheduleId, updates, uid }, { tripId }) => updateSchedule(tripId, scheduleId, updates, { uid }),
     overlay: {
       controller: scheduleOverlay,
-      op: ({ scheduleId, updates }, { uid }) => ({
+      op: ({ scheduleId, updates }, { tripId, uid }) => ({
         kind: 'patch',
         id:   scheduleId,
         // No audit fields: their server values are unknowable client-side,
@@ -130,11 +130,11 @@ export function useDeleteSchedule(tripId: string) {
   return useTripListMutation<Schedule, string>({
     tripId,
     keyFactory: scheduleKeys.all,
-    mutate:     (scheduleId, { uid }) => deleteSchedule(tripId, scheduleId, uid),
+    mutate:     (scheduleId, { tripId, uid }) => deleteSchedule(tripId, scheduleId, uid),
     overlay: {
       controller: scheduleOverlay,
       // Variables here are the bare id, not an object.
-      op: (scheduleId, { uid }) => ({
+      op: (scheduleId, { tripId, uid }) => ({
         kind: 'remove',
         id:   scheduleId,
         confirms: base => !base.some(s => s.id === scheduleId),

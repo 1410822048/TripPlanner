@@ -8,7 +8,7 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import type { Member } from '@/types'
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'uid-1' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'uid-1' }))
 vi.mock('@/features/trips/hooks/useTrips', () => ({ useMyTrips: () => ({ data: [{ id: 'trip-1' }], isPending: false }) }))
 
 const serviceMocks = vi.hoisted(() => ({

@@ -5,7 +5,7 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import type { SettlementRecord } from '@/types/settlement'
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'uid-1' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'uid-1' }))
 
 const serviceMocks = vi.hoisted(() => ({
   getSettlementsByTrip:           vi.fn(),

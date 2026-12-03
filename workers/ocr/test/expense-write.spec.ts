@@ -141,7 +141,7 @@ vi.mock('../src/fx-rate', async () => {
 	}
 })
 
-import { expenseCreate, expenseUpdate, expenseSoftDelete, ExpenseSoftDeleteRequestSchema } from '../src/expense-write'
+import { expenseCreate, expenseUpdate, expenseSoftDelete, ExpenseSoftDeleteRequestSchema, ExpenseUpdateRequestSchema } from '../src/expense-write'
 import * as storage from '../src/r2-storage'
 import * as fxRate from '../src/fx-rate'
 import { PdfPageLimitError } from '@tripmate/pdf-page-limit'
@@ -150,6 +150,10 @@ import { CascadeError } from '../src/cascade'
 
 const TRIP_ID    = 'trip-1'
 const EXPENSE_ID = 'exp-1'
+/** The fixture expense's updatedAt, and the version an editor that opened
+ *  it sends back (expenseUpdate's version CAS). */
+const EXPENSE_UPDATED_AT    = '2026-05-22T00:00:00.123456Z'
+const EXPENSE_UPDATED_AT_MS = Date.parse(EXPENSE_UPDATED_AT)
 const CALLER_UID = 'editor-uid'
 const BUCKET     = {} as R2Bucket
 const MEMBERS    = ['owner-uid', 'editor-uid', 'viewer-uid']
@@ -213,6 +217,7 @@ function tombstonedExpenseReadDoc(): MockReadDoc {
 				amountMinor: { integerValue: '1000' },
 			} } }] } },
 			deletedAt: { timestampValue: '2026-05-15T00:00:00Z' },
+			updatedAt: { timestampValue: EXPENSE_UPDATED_AT },
 		},
 	}
 }
@@ -246,6 +251,9 @@ beforeEach(() => {
 	vi.clearAllMocks()
 	txGetResponses.clear()
 	txQueryResponses.clear()
+	// Expense counter: absent by default, so a create initialises it from the
+	// (mocked) expense query — 0 docs unless a test seeds some.
+	txGetResponses.set(`trips/${TRIP_ID}/_counters/expenses`, notFoundReadDoc(`trips/${TRIP_ID}/_counters/expenses`))
 	txQueryCalls.length = 0
 	capturedTxResult = null
 	assertPdfPageLimitBytesMock.mockReset()
@@ -283,7 +291,7 @@ describe('expenseCreate endpoint', () => {
 			fields: Record<string, unknown>
 			updateTransforms?: { fieldPath: string; setToServerValue: string }[]
 		}[]
-		expect(writes).toHaveLength(1)
+		expect(writes).toHaveLength(2) // expense + per-trip counter
 		expect(writes[0].currentDocument).toEqual({ exists: false })
 		// Encoded field set must match doc schema (spot-check a few).
 		expect(writes[0].fields.tripId).toEqual({ stringValue: TRIP_ID })
@@ -448,7 +456,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', note: '' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', note: '' } },
 			'{}', BUCKET,
 		)
 
@@ -464,7 +472,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Lunch (renamed)' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Lunch (renamed)' } },
 			'{}', BUCKET,
 		)
 
@@ -527,7 +535,7 @@ describe('expenseUpdate endpoint', () => {
 			await expect(expenseUpdate(
 				CALLER_UID,
 				{
-					tripId: TRIP_ID, expenseId: EXPENSE_ID,
+					tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 					patch: { mode: 'TRIP_CURRENCY', paidBy: 'ghost-uid' },
 				},
 				'{}', BUCKET,
@@ -540,7 +548,7 @@ describe('expenseUpdate endpoint', () => {
 			await expect(expenseUpdate(
 				CALLER_UID,
 				{
-					tripId: TRIP_ID, expenseId: EXPENSE_ID,
+					tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 					patch: {
 						mode: 'TRIP_CURRENCY',
 						amountMinor: 2000,
@@ -571,7 +579,7 @@ describe('expenseUpdate endpoint', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', receipt: null },
 				// Deleting the receipt touches it, so the stale-replace
 				// snapshot is mandatory. The seeded expense carries none.
@@ -598,7 +606,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Resurrect' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Resurrect' } },
 			'{}', BUCKET,
 		)).rejects.toBeInstanceOf(CascadeError)
 	})
@@ -615,7 +623,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', amountMinor: 1200, splits: [{ memberId: 'editor-uid', amountMinor: 1200 }] } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', amountMinor: 1200, splits: [{ memberId: 'editor-uid', amountMinor: 1200 }] } },
 			'{}', BUCKET,
 		)).rejects.toThrow(/only the trip owner/i)
 		expect(txQueryCalls).toHaveLength(0)
@@ -634,7 +642,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Editable — not locked' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Editable — not locked' } },
 			'{}', BUCKET,
 		)
 		// No settlements ARRAY_CONTAINS scan for the lock check.
@@ -653,7 +661,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Owner correction' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Owner correction' } },
 			'{}', BUCKET,
 		)
 
@@ -676,7 +684,7 @@ describe('expenseUpdate endpoint', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', tripId: 'OTHER-TRIP' } as Record<string, unknown>,
 			},
 			'{}', BUCKET,
@@ -693,7 +701,7 @@ describe('expenseUpdate endpoint', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', paidBy: 'stranger-uid', splits: [{ memberId: 'stranger-uid', amountMinor: 1000 }] },
 			},
 			'{}', BUCKET,
@@ -737,7 +745,7 @@ describe('expenseUpdate endpoint', () => {
 		txGetResponses.set(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`, aliveExpenseReadDoc())
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Edit', currency: 'USD' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Edit', currency: 'USD' } },
 			'{}', BUCKET,
 		)).rejects.toMatchObject({ status: 409 })
 	})
@@ -764,7 +772,7 @@ describe('expenseUpdate endpoint', () => {
 		txGetResponses.set(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`, aliveExpenseReadDoc())
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Edit' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Edit' } },
 			'{}', BUCKET,
 		)).rejects.toMatchObject({ status: 403 })
 	})
@@ -775,7 +783,7 @@ describe('expenseUpdate endpoint', () => {
 		txGetResponses.set(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`, aliveExpenseReadDoc())
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'Edit' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Edit' } },
 			'{}', BUCKET,
 		)).rejects.toThrow(/role/i)
 	})
@@ -792,7 +800,7 @@ describe('expenseUpdate endpoint', () => {
 
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', currency: 'USD' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', currency: 'USD' } },
 			'{}', BUCKET,
 		)).rejects.toThrowError(/expense currency USD does not match trip currency JPY/)
 	})
@@ -936,7 +944,7 @@ describe('expenseCreate with intentIds (Phase 3.5)', () => {
 			fields:   Record<string, { stringValue?: string; mapValue?: { fields: Record<string, { stringValue?: string }> } }>
 		}>
 		// 1 intent markUsed + 1 expense write, in that order
-		expect(writes).toHaveLength(2)
+		expect(writes).toHaveLength(3) // + per-trip counter
 		expect(writes[0].document).toContain(`/trips/${TRIP_ID}/uploadIntents/${FULL_INTENT_ID}`)
 		expect(writes[0].fields.status?.stringValue).toBe('used')
 		// Expense receipt field built from intent path (path-only).
@@ -971,7 +979,7 @@ describe('expenseCreate with intentIds (Phase 3.5)', () => {
 			fields:   Record<string, { stringValue?: string; mapValue?: { fields: Record<string, { stringValue?: string }> } }>
 		}>
 		// 2 intent markUsed + 1 expense write
-		expect(writes).toHaveLength(3)
+		expect(writes).toHaveLength(4) // + per-trip counter
 		const receipt = writes[2].fields.receipt?.mapValue?.fields
 		expect(receipt?.path?.stringValue).toBe(FULL_PATH)
 		expect(receipt?.thumbPath?.stringValue).toBe(THUMB_PATH)
@@ -1221,7 +1229,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', title: 'Edited title' },
 				intentIds: [NEW_FULL_INTENT_ID],
 				expectedCurrentReceiptPath: null,   // seeded expense has no receipt
@@ -1249,7 +1257,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', receipt: { url: 'https://x', path: 'p', type: 'image/webp' } },
 				intentIds: [NEW_FULL_INTENT_ID],
 			},
@@ -1260,7 +1268,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', receipt: { url: 'https://x', path: 'p', type: 'image/webp' } },
 			},
 			'{}', BUCKET,
@@ -1276,7 +1284,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', receipt: null },
 				intentIds: [NEW_FULL_INTENT_ID],
 			},
@@ -1314,7 +1322,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', title: 'x' },
 				intentIds: [NEW_FULL_INTENT_ID],
 			},
@@ -1333,7 +1341,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', receipt: null },
 			},
 			'{}', BUCKET,
@@ -1353,7 +1361,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', title: 'text only' },
 				expectedCurrentReceiptPath: RECEIPT_PATH,
 			},
@@ -1378,7 +1386,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', title: 'x' },
 				intentIds: [NEW_FULL_INTENT_ID],
 				expectedCurrentReceiptPath: `trips/${TRIP_ID}/expenses/${EXPENSE_ID}/stale-old.webp`,
@@ -1399,7 +1407,7 @@ describe('expenseUpdate with intentIds (Phase 3.5)', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', title: 'x' },
 				intentIds: [NEW_FULL_INTENT_ID],
 				expectedCurrentReceiptPath: RECEIPT_PATH,
@@ -1486,6 +1494,7 @@ function foreignExpenseReadDoc(): MockReadDoc {
 			category:    { stringValue: 'food' },
 			paidBy:      { stringValue: 'editor-uid' },
 			date:        { stringValue: '2026-05-22' },
+			updatedAt:   { timestampValue: EXPENSE_UPDATED_AT },
 			deletedAt:   { nullValue: null },
 			splits: { arrayValue: { values: [
 				{ mapValue: { fields: {
@@ -1564,7 +1573,7 @@ describe('Phase 3b foreign-create endpoint', () => {
 			}>
 			updateTransforms?: { fieldPath: string; setToServerValue: string }[]
 		}>
-		expect(writes).toHaveLength(1)
+		expect(writes).toHaveLength(2) // expense + per-trip counter
 		// Source-domain mirror present
 		expect(writes[0].fields.sourceCurrency?.stringValue).toBe('USD')
 		expect(writes[0].fields.sourceAmountMinor?.integerValue).toBe('1000')
@@ -1611,7 +1620,7 @@ describe('Phase 3b foreign-create endpoint', () => {
 				arrayValue?: { values?: unknown[] }
 			}>
 		}>
-		expect(writes).toHaveLength(1)
+		expect(writes).toHaveLength(2) // expense + per-trip counter
 		expect(writes[0].fields.amountMinor?.integerValue).toBe('1500')
 		expect(writes[0].fields.currency?.stringValue).toBe('JPY')
 		expect(writes[0].fields.items?.arrayValue?.values ?? []).toHaveLength(0)
@@ -1673,7 +1682,7 @@ describe('Phase 3c explicit update mode switching', () => {
 
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { title: 'No mode' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { title: 'No mode' } },
 			'{}', BUCKET,
 		)).rejects.toThrowError(/mode is required/)
 	})
@@ -1703,7 +1712,7 @@ describe('Phase 3c explicit update mode switching', () => {
 
 			await expect(expenseUpdate(
 				CALLER_UID,
-				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch },
+				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch },
 				'{}', BUCKET,
 			)).rejects.toThrowError(/source fields require mode=FOREIGN_CURRENCY/)
 		})
@@ -1727,7 +1736,7 @@ describe('Phase 3c explicit update mode switching', () => {
 
 			await expect(expenseUpdate(
 				CALLER_UID,
-				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch },
+				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch },
 				'{}', BUCKET,
 			)).rejects.toThrowError(/UNSUPPORTED_FOREIGN_FIELD/)
 		})
@@ -1741,7 +1750,7 @@ describe('Phase 3c explicit update mode switching', () => {
 		try {
 			await expenseUpdate(
 				CALLER_UID,
-				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', fxSnapshot: { provider: 'frankfurter-v2' } } },
+				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', fxSnapshot: { provider: 'frankfurter-v2' } } },
 				'{}', BUCKET,
 			)
 			throw new Error('expected guard to reject')
@@ -1759,7 +1768,7 @@ describe('Phase 3c explicit update mode switching', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedFxRate: fx150('2026-05-22'),
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, expectedFxRate: fx150('2026-05-22'),
 				patch: {
 					mode:              'FOREIGN_CURRENCY',
 					title:             'USD Coffee',
@@ -1815,7 +1824,7 @@ describe('Phase 3c explicit update mode switching', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedFxRate: fx150('2026-05-22'),
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, expectedFxRate: fx150('2026-05-22'),
 				patch: { mode: 'FOREIGN_CURRENCY', title: 'Still no source' },
 			},
 			'{}', BUCKET,
@@ -1830,7 +1839,7 @@ describe('Phase 3c explicit update mode switching', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS,
 				patch: { mode: 'TRIP_CURRENCY', title: 'JPY Coffee' },
 			},
 			'{}', BUCKET,
@@ -1877,7 +1886,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 			seedForeignAlive()
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', title: 'Renamed Coffee' }, expectedFxRate: fx150('2026-05-22') },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', title: 'Renamed Coffee' }, expectedFxRate: fx150('2026-05-22') },
 			'{}', BUCKET,
 		)
 		// FX resolver MUST stay untouched on text-only -- a foreign-update
@@ -1912,7 +1921,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 			seedForeignAlive()
 			await expect(expenseUpdate(
 				CALLER_UID,
-				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', paidBy: 'stranger-uid' }, expectedFxRate: fx150('2026-05-22') },
+				{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', paidBy: 'stranger-uid' }, expectedFxRate: fx150('2026-05-22') },
 				'{}', BUCKET,
 			)).rejects.toBeInstanceOf(ExpenseValidationError)
 			expect(vi.mocked(fxRate.getFxSnapshot)).not.toHaveBeenCalled()
@@ -1930,7 +1939,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 		seedForeignAlive()
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' }, expectedFxRate: fx150('2026-05-23') },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' }, expectedFxRate: fx150('2026-05-23') },
 			'{}', BUCKET,
 		)
 		expect(vi.mocked(fxRate.getFxSnapshot)).toHaveBeenCalledTimes(1)
@@ -1978,7 +1987,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedFxRate: fx150('2026-05-22'),
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, expectedFxRate: fx150('2026-05-22'),
 				patch: {
 					mode:              'FOREIGN_CURRENCY',
 					sourceCurrency:    'USD',
@@ -2018,7 +2027,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 		seedForeignAlive()
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' }, expectedFxRate: fx150('2026-05-23') },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' }, expectedFxRate: fx150('2026-05-23') },
 			'{}', BUCKET,
 		)
 		expect(vi.mocked(fxRate.getFxSnapshot)).toHaveBeenCalledTimes(1)
@@ -2034,7 +2043,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedFxRate: fx150('2026-05-22'),
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, expectedFxRate: fx150('2026-05-22'),
 				patch: {
 					mode:              'FOREIGN_CURRENCY',
 					sourceCurrency:    'JPY',
@@ -2065,7 +2074,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedFxRate: fx150('2026-05-22'),
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, expectedFxRate: fx150('2026-05-22'),
 				patch: { mode: 'FOREIGN_CURRENCY', sourceAmountMinor: 2000 },   // missing the other three
 			},
 			'{}', BUCKET,
@@ -2080,7 +2089,7 @@ describe('Phase 3b foreign-update endpoint', () => {
 		seedForeignAlive()
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', currency: 'EUR' }, expectedFxRate: fx150('2026-05-22') },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', currency: 'EUR' }, expectedFxRate: fx150('2026-05-22') },
 			'{}', BUCKET,
 		)).rejects.toBeInstanceOf(ExpenseValidationError)
 	})
@@ -2185,7 +2194,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		seedForeignAlive()
 		await expect(expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' } },
 			'{}', BUCKET,
 		)).rejects.toMatchObject({ field: 'expectedFxRate' })
 		expect(vi.mocked(fxRate.getFxSnapshot)).not.toHaveBeenCalled()
@@ -2196,7 +2205,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		seedForeignAlive()
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', note: '改備註' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', note: '改備註' } },
 			'{}', BUCKET,
 		)
 		expect(vi.mocked(fxRate.getFxSnapshot)).not.toHaveBeenCalled()
@@ -2209,7 +2218,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		seedForeignAlive()
 		await expenseUpdate(
 			CALLER_UID,
-			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', note: '' } },
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', note: '' } },
 			'{}', BUCKET,
 		)
 		const writes = capturedTxResult!.writes as Array<{ updateMask?: string[]; fields: Record<string, unknown> }>
@@ -2256,7 +2265,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: moneyPatch,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: moneyPatch,
 				expectedFxRate: { rateDecimal: '150', rateDate: '2026-05-22' },
 			},
 			'{}', BUCKET,
@@ -2270,7 +2279,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: moneyPatch,
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: moneyPatch,
 				expectedFxRate: { rateDecimal: '151', rateDate: '2026-05-22' },
 			},
 			'{}', BUCKET,
@@ -2286,7 +2295,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', title: 'Renamed' },
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', title: 'Renamed' },
 				expectedFxRate: { rateDecimal: '150', rateDate: '2026-05-22' },
 			},
 			'{}', BUCKET,
@@ -2296,7 +2305,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', title: 'Renamed' },
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', title: 'Renamed' },
 				expectedFxRate: { rateDecimal: '151', rateDate: '2026-05-22' },
 			},
 			'{}', BUCKET,
@@ -2309,7 +2318,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' },
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' },
 				expectedFxRate: { rateDecimal: '150', rateDate: '2026-05-23' },
 			},
 			'{}', BUCKET,
@@ -2323,7 +2332,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' },
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'FOREIGN_CURRENCY', date: '2026-05-23' },
 				expectedFxRate: { rateDecimal: '151', rateDate: '2026-05-23' },
 			},
 			'{}', BUCKET,
@@ -2338,7 +2347,7 @@ describe('FX CAS (expectedFxRate)', () => {
 		await expect(expenseUpdate(
 			CALLER_UID,
 			{
-				tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'x' },
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'x' },
 				expectedFxRate: { rateDecimal: '150', rateDate: '2026-05-22' },
 			},
 			'{}', BUCKET,
@@ -2452,5 +2461,92 @@ describe('expenseSoftDelete endpoint', () => {
 		seed('editor', notFoundReadDoc(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`))
 		await expect(expenseSoftDelete(CALLER_UID, REQ, '{}')).rejects.toMatchObject({ status: 404 })
 		expect(capturedTxResult).toBeNull()
+	})
+})
+
+describe('expenseUpdate version CAS (expectedUpdatedAtMillis)', () => {
+	function seedAlive() {
+		txGetResponses.set(`trips/${TRIP_ID}`,                       tripReadDoc())
+		txGetResponses.set(`trips/${TRIP_ID}/members/${CALLER_UID}`, memberReadDoc('editor'))
+		txGetResponses.set(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`, aliveExpenseReadDoc())
+	}
+
+	it('refuses an editor that opened an older version (409 EXPENSE_CHANGED), writing nothing', async () => {
+		// Another member corrected the amount since; this stale form would put
+		// the old amount/splits back while "only" renaming.
+		seedAlive()
+		capturedTxResult = null
+		await expect(expenseUpdate(
+			CALLER_UID,
+			{
+				tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS - 1,
+				patch: { mode: 'TRIP_CURRENCY', title: 'Renamed', amountMinor: 1000, splits: [{ memberId: 'editor-uid', amountMinor: 1000 }] },
+			},
+			'{}', BUCKET,
+		)).rejects.toMatchObject({ status: 409, code: 'EXPENSE_CHANGED' })
+		expect(capturedTxResult).toBeNull()
+	})
+
+	it('accepts the version the editor opened', async () => {
+		seedAlive()
+		await expenseUpdate(
+			CALLER_UID,
+			{ tripId: TRIP_ID, expenseId: EXPENSE_ID, expectedUpdatedAtMillis: EXPENSE_UPDATED_AT_MS, patch: { mode: 'TRIP_CURRENCY', title: 'Renamed' } },
+			'{}', BUCKET,
+		)
+		expect(capturedTxResult).not.toBeNull()
+	})
+
+	it('is required by the request schema', () => {
+		expect(ExpenseUpdateRequestSchema.safeParse({
+			tripId: TRIP_ID, expenseId: EXPENSE_ID, patch: { mode: 'TRIP_CURRENCY', title: 'x' },
+		}).success).toBe(false)
+	})
+})
+
+describe('expenseCreate per-trip cap (EXPENSE_LIMIT_REACHED)', () => {
+	const COUNTER = `trips/${TRIP_ID}/_counters/expenses`
+	function seedCreate() {
+		txGetResponses.set(`trips/${TRIP_ID}`,                       tripReadDoc())
+		txGetResponses.set(`trips/${TRIP_ID}/members/${CALLER_UID}`, memberReadDoc('editor'))
+		txGetResponses.set(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`, notFoundReadDoc(`trips/${TRIP_ID}/expenses/${EXPENSE_ID}`))
+	}
+	const counterDoc = (count: number): MockReadDoc => ({
+		exists: true, name: COUNTER, updateTime: '2026-05-22T00:00:00Z',
+		fields: { count: { integerValue: String(count) } },
+	})
+	const create = () => expenseCreate(
+		CALLER_UID, { tripId: TRIP_ID, expenseId: EXPENSE_ID, expense: validExpensePayload() }, '{}', BUCKET,
+	)
+	const counterWrite = () => (capturedTxResult!.writes as { document: string; fields: Record<string, unknown>; currentDocument?: unknown }[])
+		.find(w => w.document.endsWith('/_counters/expenses'))
+
+	it('refuses the 501st expense, writing nothing (two editors racing at 499 → only one wins)', async () => {
+		// The counter is in the tx read set, so the second of two concurrent
+		// creates is retried, re-reads 500 here and is refused.
+		seedCreate()
+		txGetResponses.set(COUNTER, counterDoc(500))
+		await expect(create()).rejects.toMatchObject({ status: 409, code: 'EXPENSE_LIMIT_REACHED' })
+		expect(capturedTxResult).toBeNull()
+	})
+
+	it('accepts the 500th and bumps the counter in the same commit', async () => {
+		seedCreate()
+		txGetResponses.set(COUNTER, counterDoc(499))
+		await create()
+		expect(counterWrite()?.fields).toEqual({ count: { integerValue: '500' } })
+	})
+
+	it('initialises a missing counter from the real docs (tombstones included)', async () => {
+		seedCreate()
+		txQueryResponses.set(`trips/${TRIP_ID}|expenses`, [aliveExpenseReadDoc(), tombstonedExpenseReadDoc()])
+		await create()
+		expect(counterWrite()?.fields).toEqual({ count: { integerValue: '3' } })
+	})
+
+	it('a missing counter on a full ledger still refuses', async () => {
+		seedCreate()
+		txQueryResponses.set(`trips/${TRIP_ID}|expenses`, Array.from({ length: 500 }, () => aliveExpenseReadDoc()))
+		await expect(create()).rejects.toMatchObject({ code: 'EXPENSE_LIMIT_REACHED' })
 	})
 })

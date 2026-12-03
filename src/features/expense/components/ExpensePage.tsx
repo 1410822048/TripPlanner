@@ -266,6 +266,8 @@ export default function ExpensePage() {
         thumbPath: editing.receipt?.thumbPath,
       },
       expectedFxRate,
+      // The version this form opened; the Worker refuses if it moved since.
+      expectedUpdatedAtMillis: editing.updatedAt.toMillis(),
     }
     const create = {
       expenseId:  crypto.randomUUID(),

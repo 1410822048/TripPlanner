@@ -123,18 +123,6 @@ service cloud.firestore {
     function changedOnly(allowed) {
       return affectedKeys().hasOnly(allowed);
     }
-    // Allow `field` to be either unchanged OR removed (via deleteField()),
-    // but never written/changed. Used for Worker-authoritative fields
-    // (booking coverImage/document, wish.image) where the client may detach but
-    // not write — Worker endpoints (`/booking-file-create` +
-    // `/booking-file-update` for booking, `/wish-file-create` +
-    // `/wish-file-update` for wish) own all writes via Admin SDK
-    // (rules-bypass). Note: `unchanged()` already returns
-    // true when the field is missing on BOTH sides (diff-based), so this
-    // helper only adds the "present-on-old, absent-on-new" detach case.
-    function unchangedOrRemoved(field) {
-      return unchanged(field) || !(field in request.resource.data);
-    }
 
     // ─── Cascade write-quiesce gate ──────────────────────────────
     // The Worker /cascade-trip-delete writes `deletingAt` on the
@@ -232,7 +220,7 @@ service cloud.firestore {
     //   - expense.receipt: `allow create: if false` on /expenses + Worker
     //     `expense-validate.ts` owns shape validation.
     //   - booking coverImage/document, wish.image: create rule forbids the field,
-    //     update rule allows only `unchangedOrRemoved`. Booking uses
+    //     update rule requires `unchanged` (detach too). Booking uses
     //     `/booking-file-create` + `/booking-file-update`. Wish uses
     //     `/wish-file-create` + `/wish-file-update` (Phase 3.7: atomic
     //     doc + image in one tx). All Admin SDK rules-bypass; all
@@ -770,12 +758,9 @@ service cloud.firestore {
                     || (request.resource.data.link is string
                         && request.resource.data.link.size() <= 500
                         && request.resource.data.link.matches('^https?://.+')))
-              // image is Worker-authoritative on update too. Client may
-              // detach via deleteField() OR leave the field as-is; any
-              // image WRITE (replace / first-attach) routes through
-              // Worker /wish-file-update (Phase 3.7 atomic tx + stale
-              // guard).
-              && unchangedOrRemoved('image')
+              // image is Worker-only, detach included: /wish-file-update
+              // checks the path the editor saw (stale guard).
+              && unchanged('image')
             )
             ||
             // 2. Voter path: any member toggles only their own uid in `votes`.
@@ -939,12 +924,10 @@ service cloud.firestore {
                 || (request.resource.data.link is string
                     && request.resource.data.link.size() <= 500
                     && request.resource.data.link.matches('^https?://.+')))
-          // File fields are Worker-authoritative on update too: client may
-          // detach via deleteField() OR leave the field exactly as-is.
-          // Any client-issued WRITE of a new value is denied — those go
-          // through /booking-file-create and /booking-file-update.
-          && unchangedOrRemoved('coverImage')
-          && unchangedOrRemoved('document')
+          // File fields are Worker-only, detach included: /booking-file-update
+          // checks the path the editor saw (stale guard).
+          && unchanged('coverImage')
+          && unchanged('document')
         );
         allow delete: if canWrite(tripId);
       }

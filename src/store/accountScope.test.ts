@@ -221,6 +221,8 @@ describe('auth wiring', () => {
     // shape of launching the app cold under uid-b.
     emit!({ uid: 'uid-b' })
 
+    // Reconcile runs on the observer's serialized chain (a microtask later).
+    await waitFor(() => expect(useTripStore.getState().ownerUid).toBe('uid-b'))
     expect(useTripStore.getState().selectedTripId).toBeNull()
     expect(useTripStore.getState().tripOrder).toEqual([])
     expect(useTripStore.getState().ownerUid).toBe('uid-b')

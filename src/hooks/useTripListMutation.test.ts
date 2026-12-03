@@ -4,7 +4,8 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'uid-1' }))
+const auth = vi.hoisted(() => ({ assertSignedInAs: vi.fn(async (_uid: string) => {}) }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: auth.assertSignedInAs, useUid: () => 'uid-1' }))
 
 import { onlineManager } from '@tanstack/react-query'
 import { isWorkerAmbiguousError, useTripListMutation } from './useTripListMutation'
@@ -161,5 +162,54 @@ describe('useTripListMutation networkMode', () => {
     await act(async () => { await hook.result.current.mutateAsync({ id: 'a' }) })
 
     expect(mutate).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useTripListMutation scope binding', () => {
+  afterEach(() => { onlineManager.setOnline(true) })
+
+  function renderForTrip(mutate: (vars: { id: string }, ctx: { tripId: string; uid: string }) => Promise<unknown>) {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    })
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: qc }, children)
+    return renderHook(
+      ({ tripId }: { tripId: string }) => useTripListMutation<Row, { id: string }>({
+        tripId,
+        keyFactory: (t, uid) => ['things', t, uid] as const,
+        mutate,
+        action:     MUTATION_ACTION.UPDATE,
+      }),
+      { wrapper, initialProps: { tripId: 'trip-A' } },
+    )
+  }
+
+  it('a paused write resumes against the trip it was issued for, not the newly selected one', async () => {
+    // TanStack hands a pending mutation the observer's newest options, so a
+    // closure over the hook's tripId would send A's draft to trip B.
+    const mutate = vi.fn((_vars: { id: string }, _ctx: { tripId: string; uid: string }) => Promise.resolve())
+    const hook = renderForTrip(mutate)
+    onlineManager.setOnline(false)
+    await act(async () => { hook.result.current.mutate({ id: 'draft-from-A' }) })
+    await waitFor(() => expect(hook.result.current.isPaused).toBe(true))
+
+    hook.rerender({ tripId: 'trip-B' })
+    await act(async () => { onlineManager.setOnline(true) })
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1))
+    expect(mutate).toHaveBeenCalledWith({ id: 'draft-from-A' }, { tripId: 'trip-A', uid: 'uid-1' })
+  })
+
+  it('refuses a write once the signed-in account is no longer the issuing one', async () => {
+    auth.assertSignedInAs.mockRejectedValueOnce(new Error('帳號已切換，這筆變更沒有送出。'))
+    const mutate = vi.fn(() => Promise.resolve())
+    const hook = renderForTrip(mutate)
+
+    await act(async () => {
+      await expect(hook.result.current.mutateAsync({ id: 'x' })).rejects.toThrow('帳號已切換')
+    })
+    expect(auth.assertSignedInAs).toHaveBeenCalledWith('uid-1')
+    expect(mutate).not.toHaveBeenCalled()
   })
 })

@@ -211,9 +211,9 @@ export async function createWish(
  *    separate client updateDoc; rules-tightening (Commit 4) blocks
  *    arbitrary `image` writes from the client SDK anyway.
  *
- *  DETACH (attachment === null) and NON-IMAGE File fallback: client
- *    updateDoc with `image: deleteField()`. Worker not involved. Rules
- *    permit removing the image field client-side.
+ *  DETACH (attachment === null, or a non-image File) of an existing
+ *    image: same endpoint with `clearImage`, so the stale-path guard
+ *    also covers removal. Rules deny client-side image removal.
  *
  *  TEXT-ONLY (attachment === undefined): client updateDoc with the text
  *    patch only. Image untouched. */
@@ -242,13 +242,17 @@ export async function updateWish(
     }
   }
 
-  if (compressedForUpload) {
-    // ── Worker-authoritative replace: text + image atomic ────────
+  const clearImage = !compressedForUpload && !!existingImage && attachment !== undefined
+
+  if (compressedForUpload || clearImage) {
+    // ── Worker-authoritative replace / detach: text + image atomic ──
     const workerBase = requireWorkerWriteBase()
     const idToken    = await preflightIdToken()
-    const { intentIds, traceId } = await mintAndUploadEntityIntents({
-      tripId, entityType: 'wish', entityId: wishId, compressed: compressedForUpload, mode: 'update',
-    })
+    const { intentIds, traceId } = compressedForUpload
+      ? await mintAndUploadEntityIntents({
+          tripId, entityType: 'wish', entityId: wishId, compressed: compressedForUpload, mode: 'update',
+        })
+      : { intentIds: undefined, traceId: crypto.randomUUID() }
     breadcrumb({
       category: 'upload',
       message:  'entity-write',
@@ -272,7 +276,7 @@ export async function updateWish(
       // Worker stamps updatedBy + updatedAt itself; client only sends
       // validated text fields.
       patch: patchForWorker,
-      intentIds,
+      ...(intentIds ? { intentIds } : { clearImage: true }),
       // Stale-replace guard: tell Worker what `image.path` the editor
       // loaded with (null = first-attach). If Tab B has already
       // replaced/detached, Worker returns 409 instead of silently
@@ -294,7 +298,7 @@ export async function updateWish(
     return
   }
 
-  // ── Client text/detach path (no new image) ─────────────────────
+  // ── Client text-only path (image untouched) ─────────────────────
   const { db, doc, updateDoc, deleteField, serverTimestamp } = await getFirebase()
   const patch: Record<string, unknown> = {
     ...stripEmpty(validated),
@@ -305,30 +309,7 @@ export async function updateWish(
       patch[k] = deleteField()
     }
   }
-  let imageWillChange = false
-  if (attachment === null) {
-    patch.image = deleteField()
-    imageWillChange = true
-  } else if (attachment instanceof File) {
-    // Non-image File (PDF / undecodable) fell through to here — treat
-    // as detach (clear image field).
-    patch.image = deleteField()
-    imageWillChange = true
-  }
-
   await updateDoc(doc(db, ...P.wish(tripId, wishId)), patch)
-
-  if (existingImage && imageWillChange) {
-    await safePurgeWithEnqueueFallback({
-      purge: () => deleteWishImage(existingImage),
-      enqueue: {
-        tripId, collection: 'wishes', entityId: wishId,
-        paths: wishImagePaths(existingImage),
-        source: 'updateWish/purge-old-image',
-      },
-      sentry: { source: 'updateWish/purge-old-image', tripId, wishId },
-    })
-  }
 
   void bumpTripActivity(tripId, 'wish', uid)
 }

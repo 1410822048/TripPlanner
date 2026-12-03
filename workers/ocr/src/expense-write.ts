@@ -25,6 +25,7 @@ import { getAdminToken, getProjectId }                              from './admi
 import {
   readString,
   readNestedString,
+  readTimestampMs,
   type FsValue,
 }                                                                   from './firestore'
 import {
@@ -55,6 +56,7 @@ import {
   type PdfValidationCache,
 }                                                                   from './upload-intent'
 import { TripIdRe }                                                  from './field-validation'
+import { EXPENSE_READ_LIMIT }                                        from './settlement-codec'
 import { ExpectedFxRateSchema }                                      from './fx-rate'
 
 // ─── Request body schemas ─────────────────────────────────────────
@@ -105,6 +107,13 @@ export const ExpenseUpdateRequestSchema = z.object({
   expectedCurrentReceiptPath: z.union([z.string(), z.null()]).optional(),
   /** Same contract as ExpenseCreateRequest.expectedFxRate. */
   expectedFxRate: ExpectedFxRateSchema.optional(),
+  /** Version CAS: the expense's `updatedAt` (epoch ms) as the editor opened
+   *  it. The form sends its whole financial group (amount, payer, splits,
+   *  items), so without this a stale editor's title fix would silently put
+   *  back the amounts another member corrected since. Mismatch → 409
+   *  EXPENSE_CHANGED. Settlement lock writes do not bump updatedAt, so a
+   *  lock alone never trips it. */
+  expectedUpdatedAtMillis: z.number().int().nonnegative(),
 })
 export type ExpenseUpdateRequest = z.infer<typeof ExpenseUpdateRequestSchema>
 
@@ -378,6 +387,7 @@ async function doCreate(
     if (existing.exists) {
       throw new CascadeError(409, 'expense already exists at this id')
     }
+    const { counterWrite } = await reserveExpenseSlot(tx, projectId, req.tripId)
 
     const fields = encodeExpense(parsed, req.tripId, ctx.memberIds, callerUid, receipt, foreign)
 
@@ -421,10 +431,45 @@ async function doCreate(
       // exists, ABORTED retry, etc.) the intents stay pending and
       // can be retried; if both succeed, intents are used and the
       // expense doc owns the path. No half-state.
-      writes: [...intentMarkUsedWrites, write, ...ledgerWrites],
+      writes: [...intentMarkUsedWrites, write, counterWrite, ...ledgerWrites],
       result: { expenseId: req.expenseId },
     }
   })
+}
+
+/** Worker-only per-trip expense count (tombstones included — they stay in
+ *  the ledger read). Lives in its own doc, not on the trip doc, so clients
+ *  that may update the trip can't reset it. */
+export const EXPENSE_COUNTER_PATH = (tripId: string) => `trips/${tripId}/_counters/expenses`
+
+/** The ledger listener reads at most EXPENSE_READ_LIMIT expenses and refuses
+ *  to compute a partial balance past it, so one more doc would lock the
+ *  whole expense page for every member. A UI check can't stop two editors
+ *  each adding the 500th; this does: the counter is read in the create tx,
+ *  so concurrent creates conflict and the loser re-reads the new count.
+ *  A trip without the counter (created before it existed) initialises it
+ *  from the real docs, once. Soft delete never decrements. */
+async function reserveExpenseSlot(
+  tx:        TxContext,
+  projectId: string,
+  tripId:    string,
+): Promise<{ counterWrite: TxWrite }> {
+  const counter = await tx.get(EXPENSE_COUNTER_PATH(tripId))
+  const count = counter.exists
+    ? Number(counter.fields.count?.integerValue ?? 0)
+    : (await tx.runQuery({
+        parent: `trips/${tripId}`, collection: 'expenses', select: ['__name__'], limit: EXPENSE_READ_LIMIT + 1,
+      })).length
+  if (count >= EXPENSE_READ_LIMIT) {
+    throw new CascadeError(409, 'trip has reached the expense limit', 'EXPENSE_LIMIT_REACHED')
+  }
+  return {
+    counterWrite: {
+      document:   docResourceName(projectId, EXPENSE_COUNTER_PATH(tripId)),
+      fields:     { count: { integerValue: String(count + 1) } },
+      updateMask: ['count'],
+    },
+  }
 }
 
 // ─── Endpoint: expense-update ─────────────────────────────────────
@@ -570,6 +615,9 @@ async function doUpdate(
       throw new CascadeError(409, 'cannot edit a tombstoned expense')
     }
     assertCanEditExpenseAfterSettlement(ctx, current.fields)
+    if (readTimestampMs(current.fields, 'updatedAt') !== req.expectedUpdatedAtMillis) {
+      throw new CascadeError(409, 'expense has been edited since the editor loaded', 'EXPENSE_CHANGED')
+    }
     // The STORED denomination must match the trip. The client always sends
     // currency = trip currency, so merging `patch.currency ?? stored` alone
     // would quietly relabel a ¥10,000 expense as $10,000.00 if the trip

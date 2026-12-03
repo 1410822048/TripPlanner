@@ -166,10 +166,11 @@ function initAuth(): Promise<void> {
         // previous session's persisted state is already hydrated and has
         // never been compared against the account now resolving. Keying on
         // the uid itself also covers an A→B switch with no signed-out fire
-        // in between.
-        const scopeReady = reconcileAccountScope(nextUid)
+        // in between. Chained, not started eagerly: an A→B→A burst must not
+        // run A's ownership check while B's terminate/clear is still in
+        // flight (it would see the stale owner and skip the reset).
         authEventChain = authEventChain
-          .then(() => scopeReady)
+          .then(() => reconcileAccountScope(nextUid))
           .then(() => {
             if (nextUid !== lastObservedUid) {
               if (lastObservedUid !== null) {
@@ -278,6 +279,17 @@ export function useAuth(enabled?: boolean): UseAuthResult {
   }
 
   return { state, signInWithGoogle, signOut: doSignOut }
+}
+
+export const ACCOUNT_CHANGED_MESSAGE = '帳號已切換，這筆變更沒有送出。'
+
+/** Refuse a write that was issued under another account. Checks the SDK's
+ *  `currentUser` — the identity whose token (or Firestore instance) the write
+ *  would actually go out with — not the published state, which lags behind
+ *  it while the account-scope reconcile runs. */
+export async function assertSignedInAs(expectedUid: string): Promise<void> {
+  const { auth } = await getFirebaseAuth()
+  if (auth.currentUser?.uid !== expectedUid) throw new Error(ACCOUNT_CHANGED_MESSAGE)
 }
 
 /** Convenience: returns the uid once signed-in, `undefined` otherwise.

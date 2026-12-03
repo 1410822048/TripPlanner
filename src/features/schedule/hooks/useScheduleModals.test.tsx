@@ -8,7 +8,7 @@ const toastMocks = vi.hoisted(() => ({ info: vi.fn() }))
 vi.mock('@/shared/toast', () => ({ toast: toastMocks }))
 
 const authMocks = vi.hoisted(() => ({ uid: 'u1' as string | undefined }))
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => authMocks.uid }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => authMocks.uid }))
 
 import { useScheduleModals } from './useScheduleModals'
 

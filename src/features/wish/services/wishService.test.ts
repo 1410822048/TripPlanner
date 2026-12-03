@@ -588,8 +588,8 @@ describe('updateWish', () => {
     expect(mocks.safePurgeMock).not.toHaveBeenCalled()
   })
 
-  it('attachment=null + updateDoc OK → client updateDoc with patch.image=deleteField, no Worker call, purge OLD', async () => {
-    mocks.updateDocMock.mockResolvedValueOnce(undefined)
+  it('attachment=null → /wish-file-update clearImage with stale-path guard, no SDK write, purge OLD', async () => {
+    mocks.workerFetchMock.mockResolvedValueOnce({ ok: true })
     mocks.safePurgeMock.mockResolvedValueOnce('purged')
 
     await updateWish(
@@ -598,25 +598,25 @@ describe('updateWish', () => {
       { uid: 'u1', attachment: null, existingImage: IMAGE },
     )
 
-    expect(mocks.workerFetchMock).not.toHaveBeenCalled()
+    expect(mocks.workerFetchMock).toHaveBeenCalledWith(
+      'https://worker.test', 'tok-test', '/wish-file-update',
+      { tripId: 't1', wishId: 'w1', patch: {}, clearImage: true, expectedCurrentPath: IMAGE.path },
+      { traceId: expect.any(String) },
+    )
     expect(mocks.requestUploadIntentsMock).not.toHaveBeenCalled()
-    expect(mocks.uploadToIntentMock).not.toHaveBeenCalled()
-    expect(mocks.deleteFieldMock).toHaveBeenCalled()
-    const patch = mocks.updateDocMock.mock.calls[0]![1] as Record<string, unknown>
-    expect(patch.image).toEqual({ _kind: 'deleteField' })
+    expect(mocks.updateDocMock).not.toHaveBeenCalled()
     expect(mocks.safePurgeMock).toHaveBeenCalledTimes(1)
     const purgeArgs = mocks.safePurgeMock.mock.calls[0]![0] as { enqueue: { source: string } }
     expect(purgeArgs.enqueue.source).toBe('updateWish/purge-old-image')
   })
 
-  it('non-image File (PDF) → client updateDoc with patch.image=deleteField, no Worker call, purge OLD', async () => {
+  it('non-image File (PDF) → treated as detach via /wish-file-update clearImage, purge OLD', async () => {
     // Wish covers are image-only. A non-image File falls back to
-    // detach semantics: clear the image field in the text patch, no
-    // Worker call, purge the OLD blob if one existed.
+    // detach semantics, through the same Worker clear path.
     mocks.compressImageMock.mockResolvedValueOnce({
       full: new File(['x'], 'doc.pdf', { type: 'application/pdf' }),
     })
-    mocks.updateDocMock.mockResolvedValueOnce(undefined)
+    mocks.workerFetchMock.mockResolvedValueOnce({ ok: true })
     mocks.safePurgeMock.mockResolvedValueOnce('purged')
 
     await updateWish(
@@ -625,11 +625,11 @@ describe('updateWish', () => {
       { uid: 'u1', attachment: new File([], 'doc.pdf', { type: 'application/pdf' }), existingImage: IMAGE },
     )
 
-    expect(mocks.workerFetchMock).not.toHaveBeenCalled()
     expect(mocks.requestUploadIntentsMock).not.toHaveBeenCalled()
-    expect(mocks.uploadToIntentMock).not.toHaveBeenCalled()
-    const patch = mocks.updateDocMock.mock.calls[0]![1] as Record<string, unknown>
-    expect(patch.image).toEqual({ _kind: 'deleteField' })
+    expect(mocks.updateDocMock).not.toHaveBeenCalled()
+    const body = mocks.workerFetchMock.mock.calls[0]![3] as Record<string, unknown>
+    expect(body.clearImage).toBe(true)
+    expect(body.intentIds).toBeUndefined()
     expect(mocks.safePurgeMock).toHaveBeenCalledTimes(1)
   })
 

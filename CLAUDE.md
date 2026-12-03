@@ -35,6 +35,7 @@ trips/{tripId}
   ├── wishes/{wishId}            # 願望清單 + votes[]
   ├── planning/{planItemId}      # 行前準備 checklist(集合名是單數 planning)
   ├── settlements/{routeId}      # 一筆清算 = 一個 route = 一份文件(legs[] 在內)，整筆建立／撤銷
+  ├── _counters/expenses         # 只由 Worker 讀寫的費用建立計數(每趟 500 筆上限;軟刪除不遞減)
   ├── invites/{token}            # token 在 URL fragment(不進 server log);只由 Worker 寫入
   ├── inviteState/current        # 單一有效邀請的指標(交易衝突點)
   └── (trip doc 本體:title/dest/dates/ownerId/icon/currency)
@@ -273,7 +274,9 @@ global MutationCache.onMutate:同步檢查 Schema Epoch(只讀 memory snapshot,�
 → 成功: markSucceeded → reconcile 在 server truth 一致時撤下
 ```
 
-**離線寫入(`networkMode`)**:TanStack mutation 預設 `'online'`,離線時 `mutationFn` 被暫停、寫入只留在記憶體,PWA 被回收即遺失 —— 不是「交給 Firestore 佇列」。只有**純 client Firestore SDK** 的寫入(schedule / planning 全部、wish 投票與純文字 create / update、trip update / 投票截止)在各自 hook 宣告 `networkMode: 'always'`;wish create / update 同一個 hook 內有兩條路徑(純文字 → client、帶圖 → Worker),所以是兩個 mutation 共用一份 overlay op,依變數挑選(`usePathSplitMutation`),SDK 才會把寫入排進 IndexedDB、重載後仍送出;Worker 寫入維持預設(fetch 離線即失敗,排隊無意義)。`useTripListMutation` factory 不改預設,新 hook 逐一宣告。`offlineHandOff` 的「已先儲存在此裝置」文案以此為前提。
+**離線寫入(`networkMode`)**:TanStack mutation 預設 `'online'`,離線時 `mutationFn` 被暫停、寫入只留在記憶體,PWA 被回收即遺失 —— 不是「交給 Firestore 佇列」。只有**純 client Firestore SDK** 的寫入(schedule / planning 全部、wish 投票與純文字 create / update、trip update / 投票截止)在各自 hook 宣告 `networkMode: 'always'`;wish create / update 同一個 hook 內有兩條路徑(純文字 → client、換圖或移除既有圖片 → Worker),所以是兩個 mutation 共用一份 overlay op,依變數挑選(`usePathSplitMutation`),SDK 才會把寫入排進 IndexedDB、重載後仍送出;Worker 寫入維持預設(fetch 離線即失敗,排隊無意義)。`useTripListMutation` factory 不改預設,新 hook 逐一宣告。`offlineHandOff` 的「已先儲存在此裝置」文案以此為前提。
+
+**寫入範圍綁在 `mutate()` 當下**:`MutationObserver.setOptions` 會把**最新**的 options 交給暫停中的 mutation,所以 `mutationFn` 不可閉包 hook 的 `tripId`。`useTripListMutation` 在 `mutate()` 時把 `{ tripId, uid }` 蓋進 variables,`mutate` / overlay `op` 一律從 ctx 取用;`mutationFn` 先 `assertSignedInAs(scope.uid)`(`ACCOUNT_CHANGED_MESSAGE`)。離線暫停後恢復的寫入仍送到原旅程,換帳號則拒絕。不走 factory 的(結算刪除、轉移擁有者)比照自己蓋章。
 
 **Pending row 視覺 / 互動規範**(`SwipeableExpenseItem` / `SwipeableBookingItem` / `WishCard`):
 - 偵測: `useOverlayPendingRowIds(controller, queryKey).has(row.id)` — **不再用 id 形狀判斷**;id 從一開始就是最終 id
@@ -437,6 +440,7 @@ client 對 Worker 失敗只有兩種處置:**definitive → 回滾樂觀列**,**
 
 - `wish`:`expectedCurrentPath`(單一 image,schema 必填)
 - `expense`:`expectedCurrentReceiptPath` —— schema 可選,但**在 doUpdate 依「是否碰到 receipt」強制**:`intentIds` 存在或 `patch.receipt === null` 時**必填**,否則**禁止**。schema 不設必填是因為 text-only 更新共用這個端點,無條件必填等於白白擋掉它們
+- **移除也走同一道檢查**:rules 拒絕 client 端移除附件欄位;booking 純移除送 `clearAttachments`(可不帶 `attachments`),wish 送 `clearImage: true`(與 `intentIds` 二擇一)
 - `booking`:`expectedCurrentPaths` per-role map。**覆蓋率由 Worker 自行推導的 touched set 檢查**(`requireExactExpectedPathCoverage`):touched = `attachments` 的 role ∪ `clearAttachments`,snapshot 的 key 集合必須**完全相等**。entries 光是 optional 而沒有覆蓋率檢查,`expectedCurrentPaths: {}` 就能繞過全部比對 —— 這是實際存在過的洞。touched set **絕不可**由呼叫端宣告,否則等於把繞過方式還回去
 
 比對一律 `readNestedString(...) ?? null`,讓「map 不存在」與「明確 null」collapse 成同一件事(對應 client 的 `existing?.path ?? null`)。不符 → 409。
@@ -455,6 +459,12 @@ client 對 Worker 失敗只有兩種處置:**definitive → 回滾樂觀列**,**
 方向與 rules tighten 相反(那邊是 Worker→Pages→rules);差別在於這裡的舊寫入者是**使用者裝置上的 bundle**,只有 epoch gate 能讓它停手。順帶一提 top-level request schema 沒有 `.strict()`(Zod 預設 strip),所以第 1 階段新欄位送到舊 Worker 會被無害丟棄。
 
 booking 的覆蓋率收緊不需要 epoch —— client 一直就送精確的 touched set,舊 bundle 本來就合規;需要 epoch 的是 expense 的新必填欄位。
+
+### 費用版本 CAS 與建立上限
+
+- `/expense-update` 必帶 `expectedUpdatedAtMillis`(表單開啟時的 `updatedAt`),與 DB 不符 → `409 EXPENSE_CHANGED`。整份比對:任何並行編輯都會擋下。結算鎖的寫入不動 `updatedAt`,不會誤擋。optimistic-close 下 409 只有 toast,草稿不保留
+- 每趟建立上限 500(`EXPENSE_READ_LIMIT`)由 Worker 在建立 tx 內讀寫 `_counters/expenses` 強制(缺計數時以 query 初始化)→ `409 EXPENSE_LIMIT_REACHED`。計數放獨立 doc 而非 trip doc:client 可寫 trip doc
+- Planning / 旅程編輯沒有 Worker,改成**只送有變動的欄位**(`buildPlanItemUpdate`、`saveTrip(data, original)` 與開啟時的快照比對),不把開啟時的舊值寫回蓋掉別人較新的儲存
 
 ### FX 匯率 CAS(`expectedFxRate`)
 
@@ -484,6 +494,10 @@ roster strip 寫的就是每個 chunk tx 讀的那份 trip doc,所以:strip 前�
 member doc 的 roster seed 走同一個 guard,且 roster 取自**該 tx 自己的讀**而非另一次 GET(否則 kick 落在中間時,會拿已經過期的 roster 去 seed 一個即將被刪的 doc)。
 
 `TxWrite` 為此新增 `op: 'transform'`(top-level `transform`,對應 SDK 的 arrayUnion)。**每一筆都必須帶 `currentDocument: { exists: true }`** —— transform 打在不存在的 doc 上**不會失敗**:Firestore 回 200 並建立一個只帶該欄位的空殼(已對 emulator 實測;SDK `updateDoc` 的 not-found 來自 precondition,不是 transform 本身)。少了它,`listDocNames` 與 commit 之間被刪掉的 doc 會復活成只帶 `memberIds` 的空殼 —— 因為帶著 `memberIds`,它會**命中成員的 array-contains listener**,client 拿到一個沒有任何欄位可 parse 的 entity;附件也救不回來,`referencedPaths()` 在空殼上讀不到 receipt / image / document,blob 反而被判成 orphan 清掉。帶了它,commit 失敗碼是 **404 NOT_FOUND(不是 412)**,所以 tx wrapper 視為確定性失敗、不會空燒重試預算;呼叫端靠重跑 cascade 收斂(`/invite-redeem` 的 already-member 分支會重新 list,那時已不含被刪的 doc)。
+
+**刪除旅程的擁有者檢查與 `deletingAt` 蓋章在同一個 transaction**:分開時,檢查後落地的 `/owner-transfer` 會讓舊擁有者刪掉新擁有者的旅程。
+
+**通知收件匣寫入每個 chunk 都在 tx 內重讀 trip doc**(`writeNotificationDocs`):收件人是較早的快照算出來的,期間被移除的成員或已開始刪除的旅程一律不寫;account scope 例外。
 
 **Trip cascade 的子集合清單必須涵蓋全部** —— `trip-cascade.ts` 的 `TRIP_SUBCOLLECTIONS` 是 Worker-local 硬編清單(bundle 保持獨立、不 import client types),所以新增任何寫在 `trips/{tripId}/` 底下的子集合時**一定要同步加進去**,`members` 維持在最後。`uploadIntents` 曾經漏掉:purge cron 只用 `expiresAt` / `usedAt` 比對,used intent 會在 trip 消失後再留 7 天,而欄位缺失 / 格式異常的 doc **任何 purge query 都比不到,等於永久殘留**;firestore.rules 的註解也一直宣稱 trip purge 會順帶回收它們。測試用「完整名單 + 順序」斷言而非只檢查單一項,因為真正的失效模式是「有人加了子集合卻忘了這個陣列」。
 
@@ -531,6 +545,7 @@ npm run functions:test                     # Functions 測試
 npm run test:rules                         # Firestore Rules emulator 測試
 npm run test:emulator                      # Worker settlement 寫入 × Firestore emulator(投影、衝突、1 MiB)
 npm run e2e:settlement                     # 整套本機(Auth/Firestore/Functions 模擬器 + Worker 模擬器模式 + Vite)用 Playwright 以三個 DEV 帳號走完清算流程,含通知收件匣;截圖在 e2e-results/
+npm run e2e:integrity                      # 同一套本機堆疊驗證並行／過期寫入：過期表單不覆寫、費用上限、附件移除走 Worker、離線暫停寫入不換旅程／帳號、刪除旅程 vs 轉移擁有者
 npm run typecheck                          # 全部 workspace typecheck
 npm run lint                               # 前端 + Worker lint
 npm run deploy:prod                        # 正式部署安全編排(GitHub Actions 推 main 自動執行;固定順序:索引新增 → Worker → Functions → Rules → Pages → 刪除已移除的索引)

@@ -41,7 +41,7 @@ function EditTripSheet({ initialTarget, scheduleDates, scopeChanged, saveError, 
   scheduleDates: string[]
   scopeChanged:  boolean
   saveError:     string | null
-  saveTrip:      (data: TripItem) => boolean
+  saveTrip:      (data: TripItem, original: TripItem) => boolean
   onClose:       () => void
   onSaved:       (message: string | null) => void
 }) {
@@ -60,7 +60,7 @@ function EditTripSheet({ initialTarget, scheduleDates, scopeChanged, saveError, 
         // Scope first: it is a refusal that keeps the draft, and it must win
         // over any branch that could clear or close the form.
         if (scopeChanged) { onSaved(FORM_SCOPE_CHANGED_MESSAGE); return }
-        if (saveTrip(data)) onClose()
+        if (saveTrip(data, editTarget)) onClose()
       }}
     />
   )

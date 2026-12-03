@@ -82,7 +82,7 @@ export interface SchedulePageState {
 
   // ─── Trip switcher actions ────────────────────────────────────
   selectTrip:       (item: TripItem) => void
-  saveTrip:         (data: TripItem) => boolean
+  saveTrip:         (data: TripItem, original: TripItem) => boolean
   deleteTrip:       (deletedId: string) => void
   /** Non-owner self-leave of the current trip (MembersModal footer). */
   onLeaveTrip:      () => void

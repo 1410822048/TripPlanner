@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { createElement, StrictMode, type ReactNode } from 'react'
 
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => 'uid-1' }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => 'uid-1' }))
 vi.mock('@/services/sentry', () => ({ captureError: vi.fn() }))
 
 import { createRealtimeListHook } from './createRealtimeListHook'

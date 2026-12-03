@@ -688,10 +688,10 @@ describe('fail-closed ledger reads', () => {
 		}), SA)).rejects.toMatchObject({ code: 'LEDGER_CURRENCY_MISMATCH' })
 	})
 
-	it('refuses when the trip has more active settlements than it can read', async () => {
+	it('refuses a route that would be the 501st active settlement (500 already stored)', async () => {
 		seedTrip(['A', 'B'])
 		seedExpense('e1', 'B', { A: 100 })
-		for (let i = 0; i < 501; i++) {
+		for (let i = 0; i < 500; i++) {
 			fake.set(`trips/${TRIP}/settlements/s${i}`, {
 				legs: { arrayValue: { values: [{ mapValue: { fields: { fromUid: str('X'), toUid: str('Y'), amountMinor: int(1) } } }] } },
 				deletedAt: { nullValue: null }, createdAt: { timestampValue: fake.tick() },

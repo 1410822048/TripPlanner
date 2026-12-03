@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     setSelectedTripId: vi.fn(),
   },
 }))
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => mocks.uid }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => mocks.uid }))
 vi.mock('@/store/tripStore', () => ({
   useTripStore: (selector?: (s: typeof mocks.state) => unknown) => (selector ? selector(mocks.state) : mocks.state),
 }))

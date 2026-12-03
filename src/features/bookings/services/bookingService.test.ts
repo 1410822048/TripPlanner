@@ -689,11 +689,10 @@ describe('updateBooking', () => {
     expect(mocks.safePurgeMock).not.toHaveBeenCalled()
   })
 
-  it('document=null + updateDoc OK → client updateDoc with patch.document=deleteField, no Worker call, purge OLD', async () => {
-    // Detach flow is purely client-side: deleteField() in the text
-    // patch removes the document field. firestore.rules permit
-    // removing `document` client-side (only replace is Worker-restricted).
-    mocks.updateDocMock.mockResolvedValueOnce(undefined)
+  it('document=null → /booking-file-update clearAttachments with stale-path guard, no SDK write, purge OLD', async () => {
+    // Detach goes through the Worker so expectedCurrentPaths also covers
+    // removal; firestore.rules deny client-side attachment removal.
+    mocks.workerFetchMock.mockResolvedValueOnce({ ok: true })
     mocks.safePurgeMock.mockResolvedValueOnce('purged')
 
     await updateBooking(
@@ -702,12 +701,17 @@ describe('updateBooking', () => {
       { uid: 'u1', files: { coverImage: undefined, document: null }, existing: existingDocument() },
     )
 
-    expect(mocks.workerFetchMock).not.toHaveBeenCalled()
+    expect(mocks.workerFetchMock).toHaveBeenCalledWith(
+      'https://worker.test', 'tok-test', '/booking-file-update',
+      {
+        tripId: 't1', bookingId: 'b1', patch: {}, attachments: {},
+        clearAttachments:     ['document'],
+        expectedCurrentPaths: { document: ATTACHMENT.filePath },
+      },
+      { traceId: expect.any(String) },
+    )
     expect(mocks.requestUploadIntentsMock).not.toHaveBeenCalled()
-    expect(mocks.uploadToIntentMock).not.toHaveBeenCalled()
-    expect(mocks.deleteFieldMock).toHaveBeenCalled()
-    const patch = mocks.updateDocMock.mock.calls[0]![1] as Record<string, unknown>
-    expect(patch.document).toEqual({ _kind: 'deleteField' })
+    expect(mocks.updateDocMock).not.toHaveBeenCalled()
     expect(mocks.safePurgeMock).toHaveBeenCalledTimes(1)
     const purgeArgs = mocks.safePurgeMock.mock.calls[0]![0] as { enqueue: { source: string } }
     expect(purgeArgs.enqueue.source).toBe('updateBooking/purge-old-attachment')

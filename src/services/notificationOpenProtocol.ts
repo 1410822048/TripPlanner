@@ -187,6 +187,8 @@ export function createNotificationNonceStore(options: {
   const now = options.now ?? (() => Date.now())
   const ttlMs = options.ttlMs ?? NOTIFY_NONCE_TTL_MS
   const memory = new Map<string, StoredRecord>()
+  // 同步認領：兩個並行 take 都會先 await Cache，沒有它兩者都拿得到 payload。
+  const claiming = new Set<string>()
   const keyFor = (nonce: string) => `/__notification-open/${nonce}`
 
   async function withCache<R>(fn: (cache: CacheLike) => Promise<R>): Promise<R | undefined> {
@@ -221,14 +223,21 @@ export function createNotificationNonceStore(options: {
     },
 
     async take(nonce) {
+      if (claiming.has(nonce)) return null
+      claiming.add(nonce)
       const at = now()
       let record = memory.get(nonce)
       memory.delete(nonce)
-      const cached = await withCache(async cache => {
-        const res = await cache.match(keyFor(nonce))
-        await cache.delete(keyFor(nonce))
-        return res ? await res.json() as unknown : undefined
-      })
+      let cached: unknown
+      try {
+        cached = await withCache(async cache => {
+          const res = await cache.match(keyFor(nonce))
+          await cache.delete(keyFor(nonce))
+          return res ? await res.json() as unknown : undefined
+        })
+      } finally {
+        claiming.delete(nonce)
+      }
       if (!record && typeof cached === 'object' && cached !== null) {
         const c = cached as { payload?: unknown; expiresAt?: unknown }
         const payload = parseNotificationOpenPayload(c.payload)

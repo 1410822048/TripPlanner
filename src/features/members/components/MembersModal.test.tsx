@@ -28,7 +28,7 @@ vi.mock('@/features/members/hooks/useMembers', () => ({
   useUpdateMemberRole:  () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTransferOwnership: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
-vi.mock('@/hooks/useAuth', () => ({ useUid: () => harness.uid }))
+vi.mock('@/hooks/useAuth', () => ({ assertSignedInAs: async () => {}, useUid: () => harness.uid }))
 vi.mock('@/hooks/useClientCompatibility', () => ({
   useClientCompatibility: () => ({ updateRequired: harness.updateRequired }),
 }))

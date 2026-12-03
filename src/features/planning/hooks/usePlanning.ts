@@ -63,10 +63,10 @@ export function useCreatePlanItem(tripId: string) {
   return useTripListMutation<PlanItem, { itemId: string; input: CreatePlanItemInput; createdBy: string }>({
     tripId,
     keyFactory: planningKeys.all,
-    mutate:     ({ itemId, input, createdBy }) => createPlanItem(tripId, input, createdBy, itemId),
+    mutate:     ({ itemId, input, createdBy }, { tripId }) => createPlanItem(tripId, input, createdBy, itemId),
     overlay: {
       controller: planningOverlay,
-      op: ({ itemId, input, createdBy }, { uid }) => ({
+      op: ({ itemId, input, createdBy }, { tripId, uid }) => ({
         kind: 'create',
         // Mock audit timestamps are fine here and only here: on upsert the
         // server row wins outright, so nothing has to match them.
@@ -92,10 +92,10 @@ export function useUpdatePlanItem(tripId: string) {
   }>({
     tripId,
     keyFactory: planningKeys.all,
-    mutate:     ({ itemId, updates, uid }) => updatePlanItem(tripId, itemId, updates, { uid }),
+    mutate:     ({ itemId, updates, uid }, { tripId }) => updatePlanItem(tripId, itemId, updates, { uid }),
     overlay: {
       controller: planningOverlay,
-      op: ({ itemId, updates }, { uid }) => {
+      op: ({ itemId, updates }, { tripId, uid }) => {
         const patch = normalizePlanUpdates(updates)
         return {
           kind: 'patch',
@@ -125,10 +125,10 @@ export function useTogglePlanItem(tripId: string) {
   return useTripListMutation<PlanItem, { itemId: string; uid: string; done: boolean }>({
     tripId,
     keyFactory: planningKeys.all,
-    mutate:     ({ itemId, uid, done }) => togglePlanItemDone(tripId, itemId, uid, done),
+    mutate:     ({ itemId, uid, done }, { tripId }) => togglePlanItemDone(tripId, itemId, uid, done),
     overlay: {
       controller: planningOverlay,
-      op: ({ itemId, uid, done }) => ({
+      op: ({ itemId, uid, done }, { tripId }) => ({
         kind: 'patch',
         id:   itemId,
         // A reducer, not a snapshot of completedBy: it is replayed over
@@ -156,11 +156,11 @@ export function useDeletePlanItem(tripId: string) {
   return useTripListMutation<PlanItem, string>({
     tripId,
     keyFactory: planningKeys.all,
-    mutate:     (itemId, { uid }) => deletePlanItem(tripId, itemId, uid),
+    mutate:     (itemId, { tripId, uid }) => deletePlanItem(tripId, itemId, uid),
     overlay: {
       controller: planningOverlay,
       // Variables here are the bare id, not an object.
-      op: (itemId, { uid }) => ({
+      op: (itemId, { tripId, uid }) => ({
         kind: 'remove',
         id:   itemId,
         confirms: base => !base.some(p => p.id === itemId),

@@ -386,13 +386,18 @@ export async function updateExpense(
     existingPaths?: { path?: string; thumbPath?: string }
     /** Same FX CAS as createExpense. */
     expectedFxRate?: ExpectedFxRate
+    /** Version CAS: the expense's `updatedAt.toMillis()` as the form opened
+     *  it. The form sends its whole financial group, so the Worker refuses
+     *  (409 EXPENSE_CHANGED) when another member saved in between instead of
+     *  silently writing the stale amounts back. */
+    expectedUpdatedAtMillis: number
   },
 ): Promise<void> {
   // Same two preflight gates as createExpense: workerBase env + auth
   // idToken, both BEFORE the new-receipt upload below.
   const workerBase = requireWorkerWriteBase()
   const idToken    = await preflightIdToken()
-  const { uid, attachment, existingPaths, expectedFxRate } = options
+  const { uid, attachment, existingPaths, expectedFxRate, expectedUpdatedAtMillis } = options
   const validated = validateUpdateOrThrow(UpdateExpenseSchema, updates, {
     source: 'updateExpense', tripId, expenseId,
   })
@@ -453,6 +458,7 @@ export async function updateExpense(
       ...(uploadedNew ? { intentIds: uploadedNew.intentIds } : {}),
       ...(receiptTouched ? { expectedCurrentReceiptPath: existingPaths?.path ?? null } : {}),
       ...(expectedFxRate ? { expectedFxRate } : {}),
+      expectedUpdatedAtMillis,
     }, uploadedNew ? { traceId: uploadedNew.traceId } : undefined)
   } catch (e) {
     // Two blobs may need cleanup after a failed update:
