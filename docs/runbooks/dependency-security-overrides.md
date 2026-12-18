@@ -51,6 +51,16 @@ root 34 筆 → 13 筆，Functions 6 筆 → 0 筆。全部屬於開發／部署
 - `minimatch` 3／5／6：firebase-tools（`^3`）、superstatic、filelist（jake ← ejs ← Workbox）、readdir-glob（archiver）都把 minimatch 當函式呼叫，例如 firebase-tools `lib/fsAsync.js` 的 `minimatch(p, glob, mmopts)`。v10 起沒有 default export，全域覆寫會讓 `firebase deploy` 打包時 TypeError。要觸發漏洞需要攻擊者控制 glob pattern，而這裡的 pattern 都來自自己的設定檔。等上游換版。
 - `deepmerge` 4.2.0–4.3.1（[GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4)，low）：沒有修補版。只在 Workbox 建置時合併 rollup 設定，沒有外部輸入。
 
+## 2026-12-18 high / critical advisory 修補
+
+自 2026-12-07 起，CI 的 high audit gate 一直失敗，也擋住了 Dependabot PR。修補前 root 有 13 筆（3 critical），Functions 有 6 筆（2 critical），修補後兩邊都是 0 筆。最重要的是 Vite 8.3.0–8.3.6 開發伺服器的遠端執行漏洞（[GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)），因為 `npm run dev` 用的是 `vite --host`。其餘修補都在 semver 範圍內（`npm audit fix`）；wrangler 的 range 從 `^4.158.0` 提到 `^4.173.1`，以帶入修補過 ws 的 miniflare。
+
+**冷卻期**：解析版本時加上 `--before=2026-12-11T00:00:00Z`，所以新引入的版本都已發布超過 7 天。minimatch 與 `@isaacs/nonrecursive-glob-match` 在 12-17 到 12-18 的 12 小時內連發了 5 版；在 npm 供應鏈攻擊頻繁的期間，不追剛發布的版本。
+
+| 範圍 | 修補版本 | 原因與相容性查核 |
+| --- | --- | --- |
+| `firebase-tools` → `tar` | `^8.1.2` | tar ≤8.0.1 有一整批解壓縮路徑漏洞（symlink 逃逸、PAX 偽造、DoS），而 firebase-tools 15 仍鎖 `^7.5.21`。firebase-tools 16 自己也改成 `^8.1.2`，但它是剛發布的大版本，而且模擬器要求 Java 25。firebase-tools 15 只在 `lib/deploy/apphosting/util.js` 用到 `tar.create`（這個專案沒有 App Hosting）；tar 8 仍提供 CommonJS 的 `create`。等 Dependabot 的 firebase-tools 16 major PR（要一起把 CI 與本機的 Java 升到 25）進來後，移除這個 override |
+
 ## 仍由上游帶入的 DOMException 套件
 
 `firebase-admin`／Google SDK → `node-fetch@3.3.2` → `fetch-blob@3.2.0` → `node-domexception@1.0.0`。本次查核最新 node-fetch 仍為 3.3.2；fetch-blob 4.0.0 仍依賴 node-domexception，node-domexception 最新 2.0.2 本身也被標示 deprecated。因此單純升級無法消除此訊息。
