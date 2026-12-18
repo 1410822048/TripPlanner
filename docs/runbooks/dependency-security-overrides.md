@@ -55,7 +55,7 @@ root 34 筆 → 13 筆，Functions 6 筆 → 0 筆。全部屬於開發／部署
 
 自 2026-12-07 起，CI 的 high audit gate 一直失敗，也擋住了 Dependabot PR。修補前 root 有 13 筆（3 critical），Functions 有 6 筆（2 critical），修補後兩邊都是 0 筆。最重要的是 Vite 8.3.0–8.3.6 開發伺服器的遠端執行漏洞（[GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)），因為 `npm run dev` 用的是 `vite --host`。其餘修補都在 semver 範圍內（`npm audit fix`）；wrangler 的 range 從 `^4.158.0` 提到 `^4.173.1`，以帶入修補過 ws 的 miniflare。
 
-**冷卻期**：解析版本時加上 `--before=2026-12-11T00:00:00Z`，所以新引入的版本都已發布超過 7 天。minimatch 與 `@isaacs/nonrecursive-glob-match` 在 12-17 到 12-18 的 12 小時內連發了 5 版；在 npm 供應鏈攻擊頻繁的期間，不追剛發布的版本。
+**冷卻期**：解析版本時加上 `--before=2026-12-11T00:00:00Z`，所以新引入的版本都已發布超過 7 天。minimatch 與 `@isaacs/nonrecursive-glob-match` 在 12-17 到 12-18 的 12 小時內連發了 5 版；在 npm 供應鏈攻擊頻繁的期間，不追剛發布的版本。Dependabot 也套用同樣的規則（`.github/dependabot.yml` 每個項目都設 `cooldown.default-days: 7`），只提議發布滿 7 天的版本；security updates 不受冷卻期限制，照常立即開 PR。手動升級時比照使用 `--before`。
 
 | 範圍 | 修補版本 | 原因與相容性查核 |
 | --- | --- | --- |

@@ -7,6 +7,10 @@
 # The named groups take majors only, so packages that must move together
 # (Cloudflare toolchain, Firebase SDKs, react-pdf, Vitest, React) still get
 # one PR per breaking change instead of being split.
+#
+# cooldown: version updates only propose releases at least 7 days old, so a
+# hijacked publish is usually caught and pulled before it reaches a PR.
+# Security updates ignore cooldown and still arrive immediately.
 version: 2
 updates:
   # Root lockfile — covers the workspaces too (packages/*, workers/ocr).
@@ -17,6 +21,8 @@ updates:
       day: monday
       time: '09:00'
       timezone: Asia/Taipei
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     commit-message:
       prefix: 'chore(deps)'
@@ -70,6 +76,8 @@ updates:
       day: monday
       time: '09:00'
       timezone: Asia/Taipei
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps-functions)'
@@ -95,6 +103,8 @@ updates:
       day: monday
       time: '09:00'
       timezone: Asia/Taipei
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: 'chore(ci)'
     groups:
