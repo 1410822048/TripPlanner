@@ -95,11 +95,36 @@ async function as(role) {
 }
 
 async function shot(page, name, anchor = '精算') {
-  await page.getByText(anchor).first().scrollIntoViewIfNeeded().catch(() => {})
+  // Best effort: an absent anchor (e.g. no ledger once every expense is
+  // deleted) must not cost the default 30s action timeout.
+  await page.getByText(anchor).first().scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {})
   await page.screenshot({ path: join(OUT, `${name}.png`) })
 }
 
-const settle = page => page.waitForTimeout(3000)
+/** Resolves once the page's Worker write to `path` has answered 2xx: the doc
+ *  is committed by then, so the stored-data asserts need no fixed sleep.
+ *  Create it BEFORE the click that sends the write. */
+function workerWrite(page, path) {
+  return page.waitForResponse(r => r.url() === WORKER + path && r.request().method() === 'POST', { timeout: 30_000 })
+    .then(r => assert.ok(r.ok(), `${path} answered ${r.status()}`))
+}
+
+/** Click `button` and wait for the Worker write it sends. */
+async function submit(page, button, path) {
+  const written = workerWrite(page, path)
+  await button.click()
+  await written
+}
+
+/** Poll `check` until it holds: the screen follows a committed write through
+ *  the snapshot listener, a moment after the Worker answered. */
+async function until(check, what, timeoutMs = 10_000) {
+  const end = Date.now() + timeoutMs
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error(`timed out waiting for: ${what}`)
+    await new Promise(r => setTimeout(r, 100))
+  }
+}
 
 async function addExpense(page, { title, amount, paidBy, splitAmong }) {
   await page.getByRole('button', { name: /新增費用/ }).first().click()
@@ -113,8 +138,9 @@ async function addExpense(page, { title, amount, paidBy, splitAmong }) {
     if (await box.count() === 0) continue
     if ((await box.isChecked()) !== splitAmong.includes(role)) await box.click()
   }
+  const saved = workerWrite(page, '/expense-create')
   await dialog.locator('button', { hasText: '新增費用' }).last().click()
-  await settle(page)
+  await saved
 }
 
 const LEDGER_LOADING_TEXT = '正在載入完整帳務資料'
@@ -155,7 +181,9 @@ async function swipeDeleteExpense(page, title) {
   // The shell wrapper; not keyed on the 刪除 label, which turns into 確認刪除 after the first tap.
   await row.getByText('刪除', { exact: true }).click()
   try {
+    const deleted = workerWrite(page, '/expense-soft-delete')
     await row.getByText(/確認\s*刪除/).click({ timeout: 10_000 })
+    await deleted
   } catch (e) {
     // Diagnostics: what the row and the ledger block look like instead.
     const state = await page.evaluate(text => ({
@@ -176,7 +204,8 @@ const recordButtons = page => page.getByRole('button', { name: /記錄已收到/
 const sheet = page => page.locator('[role="dialog"]').last()
 
 function step(name) { console.log(`\n▶ ${name}`) }
-function ok(what) { console.log(`  ✓ ${what}`) }
+const startedAt = Date.now()
+function ok(what) { console.log(`  ✓ ${what} (${((Date.now() - startedAt) / 1000).toFixed(1)}s)`) }
 
 // ─── Scenarios ────────────────────────────────────────────────────
 
@@ -199,7 +228,9 @@ async function run() {
   }, LEDGER_LOADING_TEXT)
   await swipeDeleteExpense(owner.page, '刪除一')
   await swipeDeleteExpense(owner.page, '刪除二')
-  await settle(owner.page)
+  // Both tombstones are committed; their snapshot echo lands right after.
+  // Keep watching briefly so a loading flip from that echo is still counted.
+  await owner.page.waitForTimeout(1000)
   const tombstones = (await list('expenses')).filter(e => ['刪除一', '刪除二'].includes(e.title))
   assert.equal(tombstones.length, 2, 'soft-deleted docs are kept')
   assert.ok(tombstones.every(e => e.deletedAt && e.updatedBy === 'dev-owner'), `Worker stamped deletedAt + updatedBy: ${JSON.stringify(tombstones.map(e => [e.title, e.deletedAt, e.updatedBy]))}`)
@@ -238,8 +269,7 @@ async function run() {
   assert.match((await sheet(viewer.page).innerText()).replace(/\s+/g, ' '), /經 DEV editor 轉交，將清掉以下欠款/)
   await shot(viewer.page, '04-record-sheet', '記錄清算')
   await sheet(viewer.page).getByPlaceholder(/燒肉/).fill('晚餐和車資')
-  await sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }).click()
-  await settle(viewer.page)
+  await submit(viewer.page, sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }), '/settlement-route-create')
   let active = await activeSettlements()
   assert.equal(active.length, 1, 'one doc for the whole route')
   assert.equal(active[0].legs.length, 2)
@@ -268,11 +298,10 @@ async function run() {
 
   step('Cancel restores the debt and releases the locks')
   await viewer.page.getByRole('button', { name: '刪除清算紀錄' }).click()
-  await viewer.page.getByRole('button', { name: /確認刪除整筆清算紀錄/ }).click()
-  await settle(viewer.page)
+  await submit(viewer.page, viewer.page.getByRole('button', { name: /確認刪除整筆清算紀錄/ }), '/settlement-delete')
   assert.equal((await activeSettlements()).length, 0)
   assert.deepEqual(await locksOf('晚餐'), [])
-  assert.match(await suggestionText(viewer.page), /¥3,000 經 DEV editor/)
+  await until(async () => /¥3,000 經 DEV editor/.test(await suggestionText(viewer.page)), 'the suggestion is back')
   ok('cancelled as a whole; suggestion back')
   await expectNotified(routeId, 'deleted', { to: ['dev-owner', 'dev-editor'], actor: 'dev-viewer', body: /^DEV viewer 取消了 DEV owner → DEV viewer 的 ¥3,000（經 DEV editor）$/ })
   ok('the cancel is notified once, to the same people')
@@ -282,16 +311,14 @@ async function run() {
   await sheet(viewer.page).locator('button', { hasText: 'DEV owner' }).click()
   await sheet(viewer.page).locator('input[aria-label="清算金額"]').fill('1000')
   await shot(viewer.page, '07-record-payment', '記錄收款')
-  await sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }).click()
-  await settle(viewer.page)
+  await submit(viewer.page, sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }), '/settlement-route-create')
   active = await activeSettlements()
   assert.deepEqual(active.map(s => s.legs.map(l => l.amountMinor)), [[1000, 1000]])
-  assert.match(await suggestionText(viewer.page), /¥2,000 經 DEV editor/)
+  await until(async () => /¥2,000 經 DEV editor/.test(await suggestionText(viewer.page)), '¥2,000 still suggested')
   ok('¥1,000 recorded via DEV editor; ¥2,000 still suggested')
   await expectNotified(active[0].id, 'created', { to: ['dev-owner', 'dev-editor'], actor: 'dev-viewer', body: /的 ¥1,000（經 DEV editor）$/ })
   await recordButtons(viewer.page).first().click()
-  await sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }).click()
-  await settle(viewer.page)
+  await submit(viewer.page, sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }), '/settlement-route-create')
 
   step('A debt cycle is cleared as one offset')
   await addExpense(owner.page, { title: '咖啡', amount: 500, paidBy: 'owner', splitAmong: ['editor'] })
@@ -303,8 +330,7 @@ async function run() {
   assert.match(await suggestionText(editor.page), /互相抵銷 · 不需付款/)
   await shot(editor.page, '08-offset')
   await editor.page.getByRole('button', { name: /記錄 .*互相抵銷/ }).click()
-  await sheet(editor.page).locator('button', { hasText: '儲存紀錄' }).click()
-  await settle(editor.page)
+  await submit(editor.page, sheet(editor.page).locator('button', { hasText: '儲存紀錄' }), '/settlement-route-create')
   const offset = (await activeSettlements()).find(s => s.kind === 'OFFSET')
   assert.equal(offset?.legs.length, 3)
   assert.equal(offset?.settledBy, 'dev-editor')
@@ -324,8 +350,7 @@ async function run() {
   await viewer.page.locator('button, [role="option"]', { hasText: '美元 (USD)' }).last().click()
   await sheet(viewer.page).getByText(/匯率 [\d.]+/).waitFor({ timeout: 20_000 })
   await shot(viewer.page, '09-foreign-sheet', '記錄清算')
-  await sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }).click()
-  await settle(viewer.page)
+  await submit(viewer.page, sheet(viewer.page).locator('button', { hasText: '儲存紀錄' }), '/settlement-route-create')
   const foreign = (await activeSettlements()).find(s => s.sourceCurrency === 'USD')
   assert.ok(foreign, 'foreign settlement stored')
   assert.equal(foreign.amountMinor, 15000)
@@ -354,8 +379,7 @@ async function run() {
   await owner.page.reload()
   await owner.page.getByRole('button', { name: '費用', exact: true }).click()
   await owner.page.getByRole('button', { name: /代 .*（已退出）記錄已收到/ }).click()
-  await sheet(owner.page).locator('button', { hasText: '儲存紀錄' }).click()
-  await settle(owner.page)
+  await submit(owner.page, sheet(owner.page).locator('button', { hasText: '儲存紀錄' }), '/settlement-route-create')
   const byOwner = (await activeSettlements()).find(s => s.ownerRecorded)
   assert.equal(byOwner?.settledBy, 'dev-owner')
   assert.equal(byOwner?.receiverUid, 'dev-viewer')
