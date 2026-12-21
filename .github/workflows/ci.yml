@@ -1,8 +1,9 @@
-# Minimal CI: every push to any branch + every PR runs the four checks
-# the pre-commit hook can't (or shouldn't) run on the developer's machine —
-# typecheck, full test suite, full build. Lint is duplicated from
-# pre-commit so PRs from contributors without our husky setup still
-# get checked.
+# Every push to any branch + every PR runs the checks the pre-commit hook
+# can't (or shouldn't) run on the developer's machine — typecheck, full test
+# suites, browser e2e, full build. Lint is duplicated from pre-commit so PRs
+# from contributors without our husky setup still get checked.
+# The checks are independent, so they run as parallel jobs (wall time = the
+# slowest one, e2e settlement) instead of one ~8 minute serial job.
 name: CI
 
 on:
@@ -22,36 +23,15 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  static:
+    name: Audit, lint, typecheck
     runs-on: ubuntu-latest
-    # The rules step downloads the Firestore emulator jar and boots the JVM
-    # before any test runs (firebase-tools itself is a pinned devDependency
-    # installed by `npm ci`); the two browser e2e suites build and drive the
-    # app against the emulators.
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          # Runner images can lag Node security releases; resolve the newest 22.x each run.
-          check-latest: true
-          cache: npm
-
-      - name: Setup npm
-        run: npm install --global npm@11.21.0
-
-      # vite-plugin-pwa 2 支援 Vite 8，安裝必須遵守 peer dependency 約束。
-      # firebase-functions is a standalone package (not a workspace): its own
-      # package-lock.json is the one Cloud Build installs, so CI installs and
-      # audits that same lockfile.
-      - name: Install
-        run: |
-          npm ci
-          npm ci --prefix firebase-functions
+      - uses: ./.github/actions/setup
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
@@ -64,6 +44,16 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
 
       # Same suite as `npm test`, plus the coverage floors in vitest.config.ts.
       - name: Test (with coverage thresholds)
@@ -86,9 +76,20 @@ jobs:
       - name: Test (functions)
         run: npm run functions:test
 
-      # The rules suite runs against the Firestore emulator, which needs a JVM.
-      # This is exactly the kind of check that shouldn't require every dev to
-      # install a JDK locally — CI is the environment that has Java.
+  emulator:
+    name: Rules + emulator tests
+    runs-on: ubuntu-latest
+    # Downloads the Firestore emulator jar and boots the JVM before any test
+    # runs (firebase-tools itself is a pinned devDependency).
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      # The emulator needs a JVM. This is exactly the kind of check that
+      # shouldn't require every dev to install a JDK locally.
       - name: Setup Java
         # 21 (not 17): current firebase-tools dropped support for JDK < 21, so
         # the emulator refuses to start on anything older.
@@ -105,17 +106,46 @@ jobs:
       - name: Test (emulator)
         run: npm run test:emulator
 
-      # Real-browser regressions jsdom cannot reproduce (Chromium pointer
-      # capture retargeting the mouse click: planning checkbox, mouse
-      # swipe-delete). Serial: both suites bind the same ports.
+  e2e:
+    name: E2E (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    # Each suite builds the app and drives it in Chromium against the emulators.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Real-browser regressions jsdom cannot reproduce (Chromium pointer
+        # capture retargeting the mouse click: planning checkbox, mouse
+        # swipe-delete). Both suites bind the same ports, so each needs its
+        # own runner — a matrix job gives exactly that.
+        suite: [offline, settlement]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Setup Java
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Test (e2e offline)
-        run: npm run e2e:offline
+      - name: Test (e2e ${{ matrix.suite }})
+        run: npm run e2e:${{ matrix.suite }}
 
-      - name: Test (e2e settlement)
-        run: npm run e2e:settlement
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
 
       - name: Build
         run: npm run build
@@ -133,7 +163,7 @@ jobs:
 
   deploy:
     name: Deploy production
-    needs: check
+    needs: [static, unit, emulator, e2e, build]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -173,23 +203,9 @@ jobs:
             fi
           done
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          # Runner images can lag Node security releases; resolve the newest 22.x each run.
-          check-latest: true
-          cache: npm
-
-      - name: Setup npm
-        run: npm install --global npm@11.21.0
-
       # Install before obtaining cloud credentials; never expose them to CI tests.
       # Functions' predeploy build uses its own TypeScript install.
-      - name: Install
-        run: |
-          npm ci
-          npm ci --prefix firebase-functions
+      - uses: ./.github/actions/setup
 
       - name: Authenticate Google Cloud with WIF
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3

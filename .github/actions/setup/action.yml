@@ -1,0 +1,26 @@
+name: Setup workspace
+description: Node 22 + pinned npm + clean install of the root workspace and the standalone Functions package
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 22
+        # Runner images can lag Node security releases; resolve the newest 22.x each run.
+        check-latest: true
+        cache: npm
+
+    - name: Setup npm
+      shell: bash
+      run: npm install --global npm@11.21.0
+
+    # vite-plugin-pwa 2 支援 Vite 8，安裝必須遵守 peer dependency 約束。
+    # firebase-functions is a standalone package (not a workspace): its own
+    # package-lock.json is the one Cloud Build installs, so CI installs and
+    # audits that same lockfile.
+    - name: Install
+      shell: bash
+      run: |
+        npm ci
+        npm ci --prefix firebase-functions

@@ -1,5 +1,5 @@
-# Automated dependency update PRs. Every PR runs the full CI `check` job
-# (audit gate, lint, typecheck, all test suites, rules emulator, build);
+# Automated dependency update PRs. Every PR runs the full CI (parallel jobs:
+# audit gate, lint, typecheck, all test suites, rules emulator, e2e, build);
 # nothing deploys until a PR is merged to main.
 #
 # Every merge to main deploys, so the weekly volume is kept to one PR per
