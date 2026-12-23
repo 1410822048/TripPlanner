@@ -146,9 +146,8 @@ const DatePicker = forwardRef<DatePickerHandle, Props>(function DatePicker(
 
   const yearList = Array.from({ length: 12 }, (_, i) => today.getFullYear() - 1 + i)
 
-  const displayText = parsed
-    ? `${parsed.getFullYear()}年 ${parsed.getMonth()+1}月 ${parsed.getDate()}日`
-    : ''
+  // 2026/12/23:半寬欄位在手機上放得下;「2026年 12月 23日」會被截掉日期。
+  const displayText = parsed?.toLocaleDateString('zh-TW') ?? ''
 
   const triggerBorder = error ? 'border-danger' : open ? 'border-accent' : 'border-border'
 
