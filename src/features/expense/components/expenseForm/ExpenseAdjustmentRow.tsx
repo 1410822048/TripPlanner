@@ -116,7 +116,7 @@ export default function ExpenseAdjustmentRow({
             aria-label={`調整 ${index + 1} 金額`}
           />
           {convertedAdjustmentAmount !== undefined && (
-            <div className="mt-1 text-right text-[10.5px] font-semibold text-muted tabular-nums">
+            <div className="mt-1 text-right text-[11px] font-semibold text-muted tabular-nums">
               ≈ {sign < 0 ? '-' : '+'}{formatMinorAmount(convertedAdjustmentAmount, tripCurrency)}
             </div>
           )}
@@ -171,9 +171,9 @@ export default function ExpenseAdjustmentRow({
       {/* UX B — 適用範圍摘要。EXPENSE = 整筆費用; ITEM = target item
           name + its allocation member avatars. */}
       {adj.scope === 'EXPENSE' ? (
-        <div className="text-[10.5px] text-muted">適用範圍：整筆費用</div>
+        <div className="text-[11px] text-muted">適用範圍：整筆費用</div>
       ) : targetItem ? (
-        <div className="flex items-center gap-1.5 text-[10.5px] text-muted min-w-0">
+        <div className="flex items-center gap-1.5 text-[11px] text-muted min-w-0">
           <span className="shrink-0">適用範圍：</span>
           <span className="truncate font-medium text-ink">
             {targetItem.name.trim() || '項目'}

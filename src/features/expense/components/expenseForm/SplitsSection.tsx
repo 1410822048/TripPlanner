@@ -77,7 +77,7 @@ export default function SplitsSection({
                 key={m.id}
                 className={[
                   'flex items-center gap-2.5 px-2.5 py-1.5 rounded-input border-[1.5px] transition-colors',
-                  isIncluded ? 'border-border bg-surface' : 'border-border bg-app opacity-55',
+                  isIncluded ? 'border-border bg-surface' : 'border-border bg-app',
                 ].join(' ')}
               >
                 <MemberAvatar member={m} size={28} />
@@ -87,7 +87,7 @@ export default function SplitsSection({
                     row instead of clipping. */}
                 <span
                   title={m.displayName}
-                  className="min-w-0 flex-1 truncate text-[13px] text-ink font-medium"
+                  className={`min-w-0 flex-1 truncate text-[13px] font-medium ${isIncluded ? 'text-ink' : 'text-muted'}`}
                 >
                   {m.displayName}
                 </span>

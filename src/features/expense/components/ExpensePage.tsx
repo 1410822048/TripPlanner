@@ -390,7 +390,7 @@ export default function ExpensePage() {
       {/* ── SUMMARY CARD ───────────────────────────────────── */}
       <div className="px-4 mt-2">
         <div className="bg-surface border border-border rounded-2xl p-5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
-          <div className="text-[10.5px] font-semibold text-muted tracking-[0.12em] uppercase">
+          <div className="text-[11px] font-semibold text-muted tracking-[0.12em] uppercase">
             旅程總支出
           </div>
           <div className="mt-1 flex items-baseline gap-0.5">
@@ -429,7 +429,7 @@ export default function ExpensePage() {
                   </span>
                   {unit && <span className="text-[11px] font-semibold text-muted ml-0.5">{unit}</span>}
                 </div>
-                <span className="text-[10.5px] text-muted tracking-[0.06em]">{label}</span>
+                <span className="text-[11px] text-muted tracking-[0.06em]">{label}</span>
               </div>
             ))}
           </div>

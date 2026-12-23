@@ -232,7 +232,7 @@ function Step({ n, title, note, icon }: {
       </div>
       <div className="flex-1 min-w-0">
         <div className="text-[12.5px] font-bold text-ink">{title}</div>
-        <div className="text-[10.5px] text-muted mt-0.5">{note}</div>
+        <div className="text-[11px] text-muted mt-0.5">{note}</div>
       </div>
       <div className="w-8 h-8 rounded-full bg-accent-pale flex items-center justify-center shrink-0">
         {icon}

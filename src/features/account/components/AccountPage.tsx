@@ -192,7 +192,7 @@ export default function AccountPage() {
           登入後，將自己的旅程儲存到雲端。
         </p>
         <GoogleSignInButton />
-        <div className="mt-10 text-[10.5px] text-muted opacity-70 tracking-[0.04em]">
+        <div className="mt-10 text-[11px] text-muted tracking-[0.04em]">
           TripMate v{__APP_VERSION__} · {__BUILD_DATE__}
         </div>
       </div>
@@ -349,7 +349,7 @@ export default function AccountPage() {
       />
 
       {/* Version footer */}
-      <div className="mt-8 text-center text-[10.5px] text-muted opacity-70 tracking-[0.04em]">
+      <div className="mt-8 text-center text-[11px] text-muted tracking-[0.04em]">
         TripMate v{__APP_VERSION__} · {__BUILD_DATE__}
       </div>
     </div>

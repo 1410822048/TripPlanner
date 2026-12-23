@@ -98,7 +98,7 @@ function TripHeaderCard({
                 </span>
                 {unit && <span className="text-[11px] font-semibold text-muted ml-px">{unit}</span>}
               </div>
-              <span className="text-[9.5px] text-muted tracking-[0.06em]">{label}</span>
+              <span className="text-[11px] text-muted tracking-[0.06em]">{label}</span>
             </div>
           ))}
         </div>
@@ -122,7 +122,7 @@ function TitleBlock({
 
   const body = (
     <>
-      <p className="m-0 mb-[5px] text-[10.5px] font-semibold text-muted tracking-[0.12em] uppercase">
+      <p className="m-0 mb-[5px] text-[11px] font-semibold text-muted tracking-[0.12em] uppercase">
         {year} · 旅程紀錄
       </p>
       <div className="flex items-center gap-1.5 mb-[5px]">

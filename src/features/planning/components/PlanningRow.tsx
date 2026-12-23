@@ -63,7 +63,7 @@ function PlanningRow({
           ) : (
             <div className="flex flex-col items-center gap-1">
               <Trash2 size={15} strokeWidth={2.2} />
-              <span className="text-[10px] font-bold tracking-[0.04em]">
+              <span className="text-[11px] font-bold tracking-[0.04em]">
                 刪除
               </span>
             </div>
@@ -111,7 +111,6 @@ function PlanningRow({
             className={[
               'flex min-w-0 flex-1 items-start gap-3 pr-3 text-left bg-transparent border-none transition-colors',
               canEdit ? 'cursor-pointer hover:bg-app' : 'cursor-default',
-              isDone ? 'opacity-60' : '',
             ].join(' ')}
           >
             <div className="min-w-0 flex-1">
@@ -141,7 +140,7 @@ function PlanningRow({
         {members.length > 0 && (
           <div className="mx-3 mb-3 rounded-[14px] border border-border/70 bg-app/45 px-3 py-2.5">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-[10.5px] font-bold tracking-[0.04em] text-muted">
+              <span className="text-[11px] font-bold tracking-[0.04em] text-muted">
                 成員準備狀態
               </span>
             </div>
@@ -154,7 +153,7 @@ function PlanningRow({
                     size={24}
                     className={memberDone
                       ? 'ring-2 ring-[#B29B89] ring-offset-2 ring-offset-surface'
-                      : 'opacity-35 grayscale'}
+                      : 'grayscale'}
                   />
                 )
                 return (

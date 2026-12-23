@@ -23,7 +23,7 @@ export default function StatCell({ label, value, unit, rawValue }: Props) {
           </span>
         )}
       </div>
-      <div className="text-[10.5px] text-muted tracking-[0.04em] mt-1.5">
+      <div className="text-[11px] text-muted tracking-[0.04em] mt-1.5">
         {label}
       </div>
     </div>

@@ -42,7 +42,7 @@ export default function PwaPromptBanner({
         <div className="text-[12.5px] font-bold text-ink tracking-[0.02em]">
           {title}
         </div>
-        <div className="text-[10.5px] text-muted mt-0.5 truncate">
+        <div className="text-[11px] text-muted mt-0.5 truncate">
           {description}
         </div>
       </div>

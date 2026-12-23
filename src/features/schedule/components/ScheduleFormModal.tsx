@@ -396,7 +396,7 @@ export default function ScheduleFormModal({
             ].join(' ')}>
               <label
                 htmlFor="schedule-duration-minutes"
-                className="block text-[10px] font-medium leading-4 text-muted"
+                className="block text-[11px] font-medium leading-4 text-muted"
               >
                 停留分鐘
                 <span className="ml-[3px] text-danger" aria-hidden="true">*</span>
@@ -421,7 +421,7 @@ export default function ScheduleFormModal({
                   className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold leading-6 text-ink outline-none tabular-nums"
                 />
                 {parsedDuration.ok && (
-                  <span className="shrink-0 rounded-chip bg-surface px-2 py-1 text-[10px] font-semibold text-accent">
+                  <span className="shrink-0 rounded-chip bg-surface px-2 py-1 text-[11px] font-semibold text-accent">
                     {formatDuration(parsedDuration.value)}
                   </span>
                 )}
@@ -524,7 +524,7 @@ export default function ScheduleFormModal({
                     className="block w-full rounded-[10px] px-3 py-2 text-left text-[12px] text-ink hover:bg-app"
                   >
                     <span className="block font-semibold">{candidate.name}</span>
-                    {candidate.address && <span className="block truncate text-[10px] text-muted">{candidate.address}</span>}
+                    {candidate.address && <span className="block truncate text-[11px] text-muted">{candidate.address}</span>}
                   </button>
                 ))}
               </div>

@@ -17,7 +17,7 @@ export default function InvitePage() {
     <div className="fixed inset-0 max-w-[430px] mx-auto bg-app flex flex-col">
       <div className="flex-1 overflow-y-auto px-5 py-10 flex flex-col justify-center">
         <div className="text-center mb-6">
-          <div className="text-[10.5px] font-bold text-muted tracking-[0.14em] uppercase mb-1">
+          <div className="text-[11px] font-bold text-muted tracking-[0.14em] uppercase mb-1">
             Trip Invitation
           </div>
           <h1 className="m-0 text-[22px] font-black text-teal -tracking-[0.3px]">

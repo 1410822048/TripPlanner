@@ -221,7 +221,7 @@ export default function EditTripModal({
             <div className="font-bold mb-0.5">
               {orphanCount} 個行程將位於日期範圍之外
             </div>
-            <div className="text-[#9A7A4A]">
+            <div>
               不在新日期範圍內的行程會暫時隱藏，不會被刪除。
             </div>
           </div>

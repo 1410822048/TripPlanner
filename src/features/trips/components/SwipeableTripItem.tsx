@@ -280,7 +280,7 @@ function SwipeableTripItem({
           ) : (
             <div className="flex flex-col items-center gap-0.5">
               <Trash2 size={18} color="white" strokeWidth={2.2} />
-              <span className="text-white text-[10px] font-bold tracking-[0.04em]">
+              <span className="text-white text-[11px] font-bold tracking-[0.04em]">
                 刪除
               </span>
             </div>
@@ -336,13 +336,13 @@ function SwipeableTripItem({
               >
                 {trip.title}
               </div>
-              <div className="text-[10.5px] text-muted mt-px overflow-hidden text-ellipsis whitespace-nowrap">
+              <div className="text-[11px] text-muted mt-px overflow-hidden text-ellipsis whitespace-nowrap">
                 {trip.dest}
               </div>
             </div>
           </button>
           {isActive && !editMode && (
-            <span className="text-[9px] font-bold text-pick bg-pick-pale px-[7px] py-0.5 rounded-card tracking-[0.04em] shrink-0 pointer-events-none">
+            <span className="text-[11px] font-bold text-pick bg-pick-pale px-[7px] py-0.5 rounded-card tracking-[0.04em] shrink-0 pointer-events-none">
               進行中
             </span>
           )}

@@ -73,7 +73,7 @@ function bookingRouteInputClass(hasError?: boolean): string {
   return [
     'w-full min-w-0 border-0 border-b border-dashed bg-transparent px-0 py-1',
     'text-[16px] leading-6 font-black text-ink outline-none transition-colors',
-    'placeholder:text-muted focus-visible:border-accent focus-visible:ring-0',
+    'placeholder:font-normal focus-visible:border-accent focus-visible:ring-0',
     hasError ? 'border-danger' : 'border-border',
   ].join(' ')
 }
@@ -108,7 +108,7 @@ function HotelTitleTicketEditor({
           </div>
 
           <div className="min-w-0">
-            <label htmlFor={titleId} className="block text-[9px] font-black uppercase tracking-[0.13em] text-[#E18700]">
+            <label htmlFor={titleId} className="block text-[11px] font-black uppercase tracking-[0.13em] text-warn">
               Hotel accommodation
               <span className="ml-[3px] text-danger">*</span>
             </label>
@@ -121,7 +121,7 @@ function HotelTitleTicketEditor({
                 maxLength={BOOKING_LIMITS.title}
                 aria-invalid={!!error}
                 aria-describedby={error ? errorId : undefined}
-                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] font-black leading-6 text-ink outline-none placeholder:text-[#C8BCA6] focus-visible:ring-0 [&::placeholder]:font-semibold"
+                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] font-black leading-6 text-ink outline-none placeholder:font-normal focus-visible:ring-0"
               />
               <PencilLine size={13} strokeWidth={2.3} className="shrink-0 text-[#D18A18]" aria-hidden="true" />
             </div>
@@ -407,7 +407,7 @@ export default function BookingFormModal({
             <span aria-hidden className="absolute -right-2 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-border bg-app" />
             <div className="grid grid-cols-[minmax(0,1fr)_42px_minmax(0,1fr)] items-center">
               <label className="min-w-0 px-4 py-3">
-                <span className="block text-[9px] font-black leading-none text-muted">DEPARTURE</span>
+                <span className="block text-[11px] font-black leading-none text-muted">DEPARTURE</span>
                 <input
                   value={state.origin}
                   maxLength={BOOKING_LIMITS.origin}
@@ -422,7 +422,7 @@ export default function BookingFormModal({
                 <span aria-hidden className="h-px w-8 border-t border-dashed border-border" />
               </div>
               <label className="min-w-0 px-4 py-3 text-right">
-                <span className="block text-[9px] font-black leading-none text-muted">ARRIVAL</span>
+                <span className="block text-[11px] font-black leading-none text-muted">ARRIVAL</span>
                 <input
                   value={state.destination}
                   maxLength={BOOKING_LIMITS.destination}

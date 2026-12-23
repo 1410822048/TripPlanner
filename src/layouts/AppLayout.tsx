@@ -187,7 +187,7 @@ export default function AppLayout() {
               className={[
                 'flex-1 flex flex-col items-center justify-center gap-[3px] p-0 border-none bg-transparent cursor-pointer transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-accent',
-                active ? 'text-accent' : 'text-[#B8B4AE] hover:text-ink',
+                active ? 'text-accent' : 'text-muted hover:text-ink',
               ].join(' ')}
             >
               <div className={[
@@ -203,7 +203,7 @@ export default function AppLayout() {
                 )}
               </div>
               <span className={[
-                'text-[9.5px] tracking-[0.04em]',
+                'text-[11px] tracking-[0.04em]',
                 active ? 'font-semibold' : 'font-normal',
               ].join(' ')}>
                 {label}

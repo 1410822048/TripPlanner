@@ -109,7 +109,7 @@ function StopTimeline({ stops, plan, legByOrigin, timeConflicts }: PreviewSectio
                   <span className="min-w-0 truncate text-[13.5px] font-extrabold text-ink">{title}</span>
                   <span
                     aria-label={time ? (hasTimeConflict ? `${time}，時間需確認` : undefined) : '時間未定'}
-                    className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-chip px-2.5 py-1 text-[10.5px] font-bold ${
+                    className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-chip px-2.5 py-1 text-[11px] font-bold ${
                       hasTimeConflict
                         ? 'bg-warn-bg text-warn'
                         : time
@@ -138,7 +138,7 @@ function StopTimeline({ stops, plan, legByOrigin, timeConflicts }: PreviewSectio
                         </span>
                       </span>
                       {notice && (
-                        <span className={`px-1 text-[10.5px] font-bold leading-4 ${NOTICE_TONE_TEXT[notice.tone]}`}>
+                        <span className={`px-1 text-[11px] font-bold leading-4 ${NOTICE_TONE_TEXT[notice.tone]}`}>
                           {notice.text}
                         </span>
                       )}
@@ -208,18 +208,18 @@ function ExplanationSummary({ preview, plan, timeConflicts, expanded, onToggle }
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[11.5px] font-extrabold text-ink">{summaryTitle}</span>
           {summary && (
-            <span className={`text-[10.5px] font-bold ${NOTICE_TONE_TEXT[summary.tone]}`}>
+            <span className={`text-[11px] font-bold ${NOTICE_TONE_TEXT[summary.tone]}`}>
               {routeNeedsNoChange ? '此順序' : '套用後'}有 {summary.text}
             </span>
           )}
         </span>
-        <span className="shrink-0 text-[10.5px] font-semibold text-muted">{expanded ? '收起' : '展開'}</span>
+        <span className="shrink-0 text-[11px] font-semibold text-muted">{expanded ? '收起' : '展開'}</span>
         <ChevronUp size={13} className={`shrink-0 text-muted transition-transform ${expanded ? '' : 'rotate-180'}`} />
       </button>
 
       {expanded && (
         <div className="border-t border-border/70 px-3 py-2.5">
-          <div className="flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+          <div className="flex items-start gap-2 text-[11px] leading-5 text-muted">
             <Info size={13} className="mt-0.5 shrink-0 text-warn" />
             <div className="flex min-w-0 flex-col">
               <span>排序只依地點位置，不考慮行程時間。</span>
@@ -228,39 +228,39 @@ function ExplanationSummary({ preview, plan, timeConflicts, expanded, onToggle }
           </div>
 
           {hasTransit && (
-            <div className="mt-1.5 flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+            <div className="mt-1.5 flex items-start gap-2 text-[11px] leading-5 text-muted">
               <TriangleAlert size={13} className="mt-0.5 shrink-0 text-warn" />
               <span>大眾運輸時間為門到門估計（含走到車站、候車與出站），不代表實際班次與轉乘時間。</span>
             </div>
           )}
           {allWalking && (
-            <div className="mt-1.5 flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+            <div className="mt-1.5 flex items-start gap-2 text-[11px] leading-5 text-muted">
               <Footprints size={13} className="mt-0.5 shrink-0 text-teal" />
               <span>所有路段步行時間皆在 15 分鐘內。</span>
             </div>
           )}
           {hasUnestimated && (
-            <div className="mt-1.5 flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+            <div className="mt-1.5 flex items-start gap-2 text-[11px] leading-5 text-muted">
               <CircleHelp size={13} className="mt-0.5 shrink-0 text-warn" />
               <span>交通類行程之後與長途移動的路段不估算時間，請以訂單或時刻表為準。</span>
             </div>
           )}
 
           {preview.geometryDegraded && (
-            <div className="mt-1.5 flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+            <div className="mt-1.5 flex items-start gap-2 text-[11px] leading-5 text-muted">
               <TriangleAlert size={13} className="mt-0.5 shrink-0 text-warn" />
               <span>部分步行路線無法顯示；排序仍已透過 ORS 距離矩陣確認。</span>
             </div>
           )}
 
           {timeConflicts.size > 0 && (
-            <div className="mt-1.5 flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+            <div className="mt-1.5 flex items-start gap-2 text-[11px] leading-5 text-muted">
               <TriangleAlert size={13} className="mt-0.5 shrink-0 text-warn" />
               <span>新順序與原本的偏好時間不一致；系統不會修改時間。</span>
             </div>
           )}
 
-          <div className="mt-1.5 flex items-start gap-2 text-[10.5px] leading-5 text-muted">
+          <div className="mt-1.5 flex items-start gap-2 text-[11px] leading-5 text-muted">
             <Route size={13} className="mt-0.5 shrink-0 text-accent" />
             <span>地圖實線為 ORS 步行路線；灰色虛線僅供參考，不代表實際大眾運輸路徑。</span>
           </div>

@@ -33,7 +33,7 @@ export default function BookingPdfAutofillCard({ pdf }: { pdf: BookingPdfAutofil
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-black uppercase leading-[1.15] tracking-[0.14em] text-pick">
+              <span className="block text-[11px] font-black uppercase leading-[1.15] tracking-[0.14em] text-pick">
                 Automatic import
               </span>
               <span className="mt-0.5 block text-[15px] font-black leading-[1.25] text-accent">
@@ -129,11 +129,11 @@ export default function BookingPdfAutofillCard({ pdf }: { pdf: BookingPdfAutofil
                   />
                   <span className="min-w-0 space-y-2">
                     <span className="flex min-w-0 items-start justify-between gap-2">
-                      <span className="rounded-full bg-pick-pale px-2 py-0.5 text-[10px] font-black leading-none text-pick">
+                      <span className="rounded-full bg-pick-pale px-2 py-0.5 text-[11px] font-black leading-none text-pick">
                         {roleLabel}
                       </span>
                       {detailText && (
-                        <span className="min-w-0 truncate text-right text-[10px] font-bold leading-[1.2] text-pick">
+                        <span className="min-w-0 truncate text-right text-[11px] font-bold leading-[1.2] text-pick">
                           {detailText}
                         </span>
                       )}

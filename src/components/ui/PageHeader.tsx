@@ -20,7 +20,7 @@ export default function PageHeader({
   return (
     <div className={`px-5 pt-4 pb-2 flex justify-between gap-3 ${align === 'center' ? 'items-center' : 'items-end'} ${className}`.trim()}>
       <div className="min-w-0">
-        <p className="m-0 mb-1 text-[10.5px] font-semibold text-muted tracking-[0.12em] uppercase">
+        <p className="m-0 mb-1 text-[11px] font-semibold text-muted tracking-[0.12em] uppercase">
           {eyebrow}
         </p>
         <h1 className={`m-0 text-[22px] font-black text-ink -tracking-[0.5px] ${truncateTitle ? 'truncate' : ''}`.trim()}>

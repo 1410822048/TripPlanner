@@ -92,7 +92,7 @@ function SignInPromptSheet({ state, onClose, reason, onSignedIn }: Omit<Props, '
         />
         {import.meta.env.DEV && FIREBASE_EMULATOR_MODE && (
           <div className="mt-4 border-t border-border pt-3">
-            <p className="mb-2 text-[10px] font-semibold text-muted">Emulator role login</p>
+            <p className="mb-2 text-[11px] font-semibold text-muted">Emulator role login</p>
             <div className="grid grid-cols-3 gap-1.5">
               {(Object.entries(DEV_EMULATOR_USERS) as Array<[EmulatorRole, { email: string; label: string }]>).map(([role, account]) => (
                 <button
@@ -100,7 +100,7 @@ function SignInPromptSheet({ state, onClose, reason, onSignedIn }: Omit<Props, '
                   type="button"
                   disabled={devBusy || googleBusy}
                   onClick={() => void handleDevSignIn(role)}
-                  className="h-8 rounded-full border border-border bg-app px-2 text-[10px] font-semibold text-ink disabled:opacity-50"
+                  className="h-8 rounded-full border border-border bg-app px-2 text-[11px] font-semibold text-ink disabled:opacity-50"
                 >
                   {account.label}
                 </button>
@@ -108,7 +108,7 @@ function SignInPromptSheet({ state, onClose, reason, onSignedIn }: Omit<Props, '
             </div>
           </div>
         )}
-        <p className="mt-5 text-[10.5px] text-muted leading-[1.6] tracking-[0.02em] max-w-[280px] mx-auto">
+        <p className="mt-5 text-[11px] text-muted leading-[1.6] tracking-[0.02em] max-w-[280px] mx-auto">
           登入後，預覽中的示範資料會<br />
           改為你自己的旅程。
         </p>

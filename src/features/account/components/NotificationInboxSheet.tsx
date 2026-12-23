@@ -111,7 +111,7 @@ export default function NotificationInboxSheet({ isOpen, onClose, uid, notificat
         <span className="flex min-w-0 items-center gap-2">
           <span>通知收件匣</span>
           {unreadCount > 0 && (
-            <span className="shrink-0 rounded-full bg-danger px-2 py-0.5 text-[10.5px] font-bold leading-none text-white">
+            <span className="shrink-0 rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold leading-4 text-white">
               {unreadCount} 則未讀
             </span>
           )}
@@ -210,12 +210,12 @@ export default function NotificationInboxSheet({ isOpen, onClose, uid, notificat
 
                       <span className="min-w-0">
                         <span className="block text-[13.5px] font-bold leading-[1.4] text-ink">{n.title}</span>
-                        <span className="mt-0.5 block truncate text-[10.5px] font-semibold text-accent">{n.tripTitle}</span>
+                        <span className="mt-0.5 block truncate text-[11px] font-semibold text-accent">{n.tripTitle}</span>
                         <span className="mt-1 block text-[12px] leading-[1.55] text-muted line-clamp-2">{n.body}</span>
                       </span>
 
                       <span className="flex shrink-0 items-center gap-2 pt-0.5">
-                        <span className="text-[10.5px] leading-none text-muted">{relativeTime(n.createdAt.toDate())}</span>
+                        <span className="text-[11px] leading-none text-muted">{relativeTime(n.createdAt.toDate())}</span>
                         {unread && <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-danger" />}
                       </span>
                     </button>

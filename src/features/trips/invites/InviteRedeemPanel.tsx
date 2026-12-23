@@ -177,7 +177,7 @@ function ReadyCard({ invite, accepting, onAccept, onCancel }: {
         <h2 className="m-0 text-[20px] font-black text-ink -tracking-[0.3px] mb-1">
           {invite.tripTitle}
         </h2>
-        <div className="text-[10.5px] text-muted font-semibold tracking-[0.08em] uppercase">
+        <div className="text-[11px] text-muted font-semibold tracking-[0.08em] uppercase">
           {expiryLabel}
         </div>
       </div>
@@ -197,7 +197,7 @@ function ReadyCard({ invite, accepting, onAccept, onCancel }: {
           </span>
         </div>
         {/* The Worker never changes an existing member's role on redeem. */}
-        <p className="m-0 -mt-2 mb-4 text-center text-[10.5px] text-muted">
+        <p className="m-0 -mt-2 mb-4 text-center text-[11px] text-muted">
           若你已是這趟旅程的成員，將維持原本的權限。
         </p>
 

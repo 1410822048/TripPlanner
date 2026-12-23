@@ -90,7 +90,7 @@ export default function WishVotingDeadlineBar({
       >
         <Clock size={14} className="shrink-0 text-muted" />
         <span className="flex-1 text-left">截止：{formatDeadline(deadlineAt)}</span>
-        <span className="text-[10.5px] font-medium tabular-nums opacity-70">{daysLeftLabel(deadlineAt, now)}</span>
+        <span className="text-[11px] font-medium tabular-nums">{daysLeftLabel(deadlineAt, now)}</span>
       </button>
     </div>
   )

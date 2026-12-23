@@ -73,13 +73,13 @@ export default function SettlementRouteCard({ suggestion, memberById, currency, 
                 {formatMinorAmount(suggestion.amountMinor, currency)}
               </div>
               {viaUids.length > 0 && (
-                <div className="text-[10px] text-muted font-medium truncate">經 {viaUids.map(nameOf).join('、')}</div>
+                <div className="text-[11px] text-muted font-medium truncate">經 {viaUids.map(nameOf).join('、')}</div>
               )}
             </>
           ) : (
             <>
               <div className="text-[12.5px] font-bold text-ink truncate">{suggestion.participantUids.map(nameOf).join('、')}</div>
-              <div className="text-[10px] text-muted font-medium">互相抵銷 · 不需付款</div>
+              <div className="text-[11px] text-muted font-medium">互相抵銷 · 不需付款</div>
             </>
           )}
         </div>
@@ -90,7 +90,7 @@ export default function SettlementRouteCard({ suggestion, memberById, currency, 
             aria-label={suggestion.kind === 'TRANSFER'
               ? `${onBehalf ? `代 ${nameOf(suggestion.receiverUid)}（已退出）` : ''}記錄已收到 ${nameOf(suggestion.payerUid)} 支付的 ${formatMinorAmount(suggestion.amountMinor, currency)}`
               : `${onBehalf ? '代已退出成員' : ''}記錄 ${suggestion.participantUids.map(nameOf).join('、')} 互相抵銷`}
-            className="shrink-0 flex items-center gap-1 px-2.5 h-7 rounded-full border-none bg-teal text-white text-[10.5px] font-bold tracking-[0.04em] cursor-pointer transition-all hover:-translate-y-px"
+            className="shrink-0 flex items-center gap-1 px-2.5 h-7 rounded-full border-none bg-teal text-white text-[11px] font-bold tracking-[0.04em] cursor-pointer transition-all hover:-translate-y-px"
           >
             <Check size={11} strokeWidth={2.8} />
             {suggestion.kind === 'OFFSET'
@@ -105,7 +105,7 @@ export default function SettlementRouteCard({ suggestion, memberById, currency, 
                   ? `等待收款人（${nameOf(suggestion.receiverUid)}）確認`
                   : `尚未確認 ${nameOf(suggestion.payerUid)} 支付給 ${nameOf(suggestion.receiverUid)} 的清算`)
               : '等待參與者確認抵銷'}
-            className="shrink-0 flex items-center gap-1 px-2.5 h-7 rounded-full bg-app text-muted text-[10.5px] font-medium tracking-[0.04em] opacity-75"
+            className="shrink-0 flex items-center gap-1 px-2.5 h-7 rounded-full bg-app text-muted text-[11px] font-medium tracking-[0.04em]"
           >
             <Clock size={11} strokeWidth={2.4} />
             {suggestion.kind === 'TRANSFER' ? '等待收款' : '等待確認'}
@@ -114,7 +114,7 @@ export default function SettlementRouteCard({ suggestion, memberById, currency, 
       </div>
 
       {role?.kind === 'intermediate' && (
-        <div className="mt-1.5 text-[10.5px] text-muted leading-[1.5]">
+        <div className="mt-1.5 text-[11px] text-muted leading-[1.5]">
           你不用付款：這筆會同時清掉 {role.fromUids.map(nameOf).join('、')} 欠你的與你欠 {role.toUids.map(nameOf).join('、')} 的各 {formatMinorAmount(role.amountMinor, currency)}，你的淨額不變。
         </div>
       )}
@@ -123,7 +123,7 @@ export default function SettlementRouteCard({ suggestion, memberById, currency, 
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="mt-1 flex items-center gap-0.5 bg-transparent border-none p-0 cursor-pointer text-[10.5px] font-semibold text-muted hover:text-ink"
+        className="mt-1 flex items-center gap-0.5 bg-transparent border-none p-0 cursor-pointer text-[11px] font-semibold text-muted hover:text-ink"
       >
         <ChevronDown size={11} strokeWidth={2.5} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         {open ? '收起明細' : `明細（${suggestion.legs.length} 段）`}
@@ -139,7 +139,7 @@ export default function SettlementRouteCard({ suggestion, memberById, currency, 
                 <span className="ml-auto font-semibold">{formatMinorAmount(leg.amountMinor, currency)}</span>
               </div>
               {leg.sources.length > 0 && (
-                <div className="text-[10px] text-muted leading-[1.45]">
+                <div className="text-[11px] text-muted leading-[1.45]">
                   來源：{leg.sources.map(src =>
                     `${src.itemName ? `${src.expenseTitle} / ${src.itemName}` : src.expenseTitle} ${formatMinorAmount(src.amountMinor, currency)}`,
                   ).join('、')}

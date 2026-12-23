@@ -44,7 +44,7 @@ export default function OfflineBanner() {
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#FFF4E0] text-[#B5651D] border-b border-[#F0D49B] text-[11.5px] font-medium"
+        className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#FFF4E0] text-warn border-b border-[#F0D49B] text-[11.5px] font-medium"
       >
         <WifiOff size={12} strokeWidth={2.2} className="shrink-0" />
         <span>離線中，變更會在重新連線後同步</span>

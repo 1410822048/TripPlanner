@@ -128,7 +128,7 @@ export default function SettlementSummary({
             精算
           </div>
           {allSettled && hasActiveExpenses && (
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-card bg-teal-pale text-teal text-[10px] font-bold tracking-[0.04em]">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-card bg-teal-pale text-teal text-[11px] font-bold tracking-[0.04em]">
               <Check size={10} strokeWidth={3} />
               已清算
             </div>
@@ -145,10 +145,7 @@ export default function SettlementSummary({
               const isDebit  = netMinor < 0
               const absMinor = Math.abs(netMinor)
               return (
-                <div key={b.memberId} className={[
-                  'flex items-center gap-2.5 py-[3px]',
-                  m.isGhost ? 'opacity-70' : '',
-                ].join(' ')}>
+                <div key={b.memberId} className="flex items-center gap-2.5 py-[3px]">
                   <MemberAvatar member={m} size={28} />
                   <div className="flex-1 min-w-0">
                     <div
@@ -157,7 +154,7 @@ export default function SettlementSummary({
                     >
                       {m.displayName}
                     </div>
-                    <div className="text-[10px] text-muted tabular-nums mt-px">
+                    <div className="text-[11px] text-muted tabular-nums mt-px">
                       {m.isGhost && <span className="text-danger font-semibold">已退出 · </span>}
                       代墊 {formatMinorAmount(b.paid, currency)} · 分攤 {formatMinorAmount(b.owed, currency)}
                     </div>
@@ -188,7 +185,7 @@ export default function SettlementSummary({
         ) : (
           <>
             <div className="my-3 border-t border-dashed border-border" />
-            <div className="text-[10.5px] font-semibold text-muted tracking-[0.08em] uppercase mb-2">
+            <div className="text-[11px] font-semibold text-muted tracking-[0.08em] uppercase mb-2">
               付款建議（{suggestions.filter(x => x.kind === 'TRANSFER').length} 筆付款{suggestions.some(x => x.kind === 'OFFSET') ? `、${suggestions.filter(x => x.kind === 'OFFSET').length} 組抵銷` : ''}）
             </div>
             <div className="flex flex-col gap-1.5">

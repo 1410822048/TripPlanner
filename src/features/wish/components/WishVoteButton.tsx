@@ -43,7 +43,6 @@ export default function WishVoteButton({
         'inline-flex items-center justify-center gap-1 rounded-full border bg-surface cursor-pointer',
         'transition-all active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-55',
         tone,
-        isPreviewOnly ? 'opacity-60' : '',
         wide ? 'h-11 px-4 flex-1' : 'h-7 px-2.5',
       ].join(' ')}
     >

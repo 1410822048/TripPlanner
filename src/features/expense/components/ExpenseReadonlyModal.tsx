@@ -164,7 +164,7 @@ export default function ExpenseReadonlyModal({
                   {item.allocations.map(allocation => {
                     const member = memberById.get(allocation.memberId)
                     return (
-                      <span key={allocation.memberId} className="text-[10.5px] font-semibold text-muted">
+                      <span key={allocation.memberId} className="text-[11px] font-semibold text-muted">
                         {member?.displayName ?? allocation.memberId}
                         {allocation.shares > 1 ? ` x${allocation.shares}` : ''}
                       </span>
@@ -189,15 +189,15 @@ export default function ExpenseReadonlyModal({
                     <div className="text-[13px] font-medium text-ink truncate">
                       {adjustment.label}
                     </div>
-                    <div className="mt-0.5 text-[10.5px] font-semibold text-muted truncate">
+                    <div className="mt-0.5 text-[11px] font-semibold text-muted truncate">
                       適用範圍：{scope.target}
                     </div>
                     {scope.rule && (
-                      <div className="text-[10.5px] text-muted truncate">{scope.rule}</div>
+                      <div className="text-[11px] text-muted truncate">{scope.rule}</div>
                     )}
                     {scope.members && (
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="shrink-0 text-[10.5px] text-muted">影響</span>
+                        <span className="shrink-0 text-[11px] text-muted">影響</span>
                         {scope.members.slice(0, AFFECTED_MEMBERS_SHOWN).map(member => (
                           <span key={member.id} className="flex min-w-0 items-center gap-1">
                             <MemberAvatar member={member} size={16} />
@@ -207,7 +207,7 @@ export default function ExpenseReadonlyModal({
                             <span
                               title={member.displayName}
                               className={[
-                                'max-w-24 truncate text-[10.5px]',
+                                'max-w-24 truncate text-[11px]',
                                 member.isGhost ? 'font-semibold text-danger' : 'text-ink',
                               ].join(' ')}
                             >
@@ -217,7 +217,7 @@ export default function ExpenseReadonlyModal({
                         ))}
                         {scope.members.length > AFFECTED_MEMBERS_SHOWN && (
                           <span
-                            className="shrink-0 text-[10.5px] font-semibold text-muted"
+                            className="shrink-0 text-[11px] font-semibold text-muted"
                             title={scope.members.slice(AFFECTED_MEMBERS_SHOWN)
                               .map(m => m.displayName).join('、')}
                           >

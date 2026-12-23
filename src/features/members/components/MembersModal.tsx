@@ -185,9 +185,9 @@ export default function MembersModal({ isOpen, onClose, trip, onLeave }: Props) 
                       <div className="flex-1 min-w-0">
                         <div className="text-[13px] font-semibold text-ink truncate">
                           {m.displayName}
-                          {isSelf && <span className="ml-1.5 text-[10.5px] text-muted font-normal">(你)</span>}
+                          {isSelf && <span className="ml-1.5 text-[11px] text-muted font-normal">(你)</span>}
                         </div>
-                        <div className="text-[10.5px] text-muted mt-0.5">
+                        <div className="text-[11px] text-muted mt-0.5">
                           {removing ? '移除中…' : roleLabel(m.role)}
                         </div>
                       </div>
@@ -249,7 +249,7 @@ export default function MembersModal({ isOpen, onClose, trip, onLeave }: Props) 
               />
               <div className="min-w-0">
                 <div className="text-[13px] font-semibold text-ink truncate">{actionTarget.displayName}</div>
-                <div className="text-[10.5px] text-muted mt-0.5">{roleLabel(actionTarget.role)}</div>
+                <div className="text-[11px] text-muted mt-0.5">{roleLabel(actionTarget.role)}</div>
               </div>
             </div>
 
@@ -371,7 +371,7 @@ function RoleChip({ role }: { role: Member['role'] }) {
       : 'bg-app text-muted border-border'
 
   return (
-    <div className={`shrink-0 px-2 py-1 rounded-md text-[10px] font-bold tracking-[0.04em] border ${palette}`}>
+    <div className={`shrink-0 px-2 py-1 rounded-md text-[11px] font-bold tracking-[0.04em] border ${palette}`}>
       {label}
     </div>
   )

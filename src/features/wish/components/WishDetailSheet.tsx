@@ -105,7 +105,7 @@ export default function WishDetailSheet({
         </section>
 
         <section className="rounded-[16px] bg-app px-3.5 py-3">
-          <div className="text-[10.5px] font-bold text-muted tracking-[0.12em] uppercase mb-1.5">
+          <div className="text-[11px] font-bold text-muted tracking-[0.12em] uppercase mb-1.5">
             推薦原因
           </div>
           <p className="m-0 text-[13px] leading-[1.65] text-ink whitespace-pre-wrap break-words">
@@ -148,7 +148,7 @@ export default function WishDetailSheet({
 
         {wish.address && (
           <section className="rounded-[16px] border border-border bg-surface px-3.5 py-3">
-            <div className="text-[10.5px] font-bold text-muted tracking-[0.12em] uppercase mb-1.5">
+            <div className="text-[11px] font-bold text-muted tracking-[0.12em] uppercase mb-1.5">
               地點
             </div>
             <p className="m-0 text-[13px] leading-[1.55] text-ink break-words">
@@ -160,7 +160,7 @@ export default function WishDetailSheet({
         <section className="rounded-[16px] border border-border bg-surface px-3.5 py-3">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div>
-              <div className="text-[10.5px] font-bold text-muted tracking-[0.12em] uppercase">
+              <div className="text-[11px] font-bold text-muted tracking-[0.12em] uppercase">
                 投票者
               </div>
               <div className="text-[12px] text-muted mt-0.5">

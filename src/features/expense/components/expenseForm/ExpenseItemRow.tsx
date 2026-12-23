@@ -74,7 +74,7 @@ export default function ExpenseItemRow({
             placeholder="0"
           />
           {convertedItemAmount !== undefined && (
-            <div className="mt-1 text-right text-[10.5px] font-semibold text-muted tabular-nums">
+            <div className="mt-1 text-right text-[11px] font-semibold text-muted tabular-nums">
               ≈ {formatMinorAmount(convertedItemAmount, tripCurrency)}
             </div>
           )}

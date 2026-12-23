@@ -29,7 +29,7 @@ function OcrLoadingHint({ elapsedMs }: { elapsedMs: number }) {
       className={[
         'flex items-start gap-2 px-3 py-2 rounded-input text-[12px] font-medium',
         slow
-          ? 'bg-[#FFF4E0] text-[#B5651D] border border-[#F0D49B]'
+          ? 'bg-[#FFF4E0] text-warn border border-[#F0D49B]'
           : 'bg-teal-pale text-teal',
       ].join(' ')}
       role="status"
@@ -41,11 +41,11 @@ function OcrLoadingHint({ elapsedMs }: { elapsedMs: number }) {
           <span>
             {slow ? '即將完成…' : '正在讀取明細…'}
           </span>
-          <span className="text-[10.5px] tabular-nums opacity-80 shrink-0">
+          <span className="text-[11px] tabular-nums shrink-0">
             {elapsedSec}s
           </span>
         </div>
-        <div className="text-[10.5px] opacity-75 mt-0.5">
+        <div className="text-[11px] mt-0.5">
           {slow
             ? '複雜收據可能需要多一點時間'
             : 'AI 正在分析店名、品項與金額'}

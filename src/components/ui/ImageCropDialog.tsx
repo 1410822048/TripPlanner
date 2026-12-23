@@ -88,7 +88,7 @@ export default function ImageCropDialog({ src, onCancel, onConfirm, aspect = 16 
           value={zoom}
           onChange={e => setZoom(Number(e.target.value))}
           aria-label="縮放"
-          className="w-full accent-[#3D8B7A]"
+          className="w-full accent-teal"
         />
       </div>
 

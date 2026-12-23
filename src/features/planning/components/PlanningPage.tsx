@@ -183,7 +183,7 @@ export default function PlanningPage() {
             <div className="text-[20px] font-black text-ink leading-none tabular-nums">
               {doneCount}<span className="text-[14px] text-muted font-bold"> / {totalCount}</span>
             </div>
-            <div className="text-[10px] text-muted mt-0.5 tracking-[0.06em]">
+            <div className="text-[11px] text-muted mt-0.5 tracking-[0.06em]">
               已完成
             </div>
           </div>
@@ -211,7 +211,7 @@ export default function PlanningPage() {
                     <div className="truncate text-[11.5px] font-black text-ink">
                       {member.name}
                     </div>
-                    <div className="mt-1 text-[10.5px] font-extrabold tabular-nums text-[#8A6B50]">
+                    <div className="mt-1 text-[11px] font-extrabold tabular-nums text-[#8A6B50]">
                       {memberDone} / {totalCount} 項
                     </div>
                     <div className="mt-2 h-1 rounded-full bg-border/70">
@@ -264,7 +264,7 @@ export default function PlanningPage() {
                   className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[0_2px_14px_rgba(0,0,0,0.05)]"
                 >
                   <div className="flex items-start justify-between gap-3 pb-2 pr-5">
-                    <div className="flex h-[52px] min-w-[150px] items-center gap-3 rounded-br-[26px] bg-[#A78A72] pl-5 pr-6 text-white shadow-[0_4px_14px_rgba(120,88,62,0.18)]">
+                    <div className="flex h-[52px] min-w-[150px] items-center gap-3 rounded-br-[26px] bg-[#8A6B50] pl-5 pr-6 text-white shadow-[0_4px_14px_rgba(120,88,62,0.18)]">
                       <span className="text-[15px] font-black tabular-nums leading-none">
                         {sectionPercent}%
                       </span>
@@ -275,7 +275,7 @@ export default function PlanningPage() {
                     </div>
 
                     <div className="pt-4 text-right">
-                      <div className="text-[10.5px] font-semibold tracking-[0.08em] text-muted">
+                      <div className="text-[11px] font-semibold tracking-[0.08em] text-muted">
                         進度摘要
                       </div>
                       <div className="mt-0.5 text-[17px] font-black leading-none tabular-nums text-[#8A6B50]">

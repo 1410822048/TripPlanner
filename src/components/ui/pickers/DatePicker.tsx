@@ -277,7 +277,7 @@ const DatePicker = forwardRef<DatePickerHandle, Props>(function DatePicker(
               {WEEKDAYS.map((w, i) => (
                 <div
                   key={w}
-                  className="text-center text-[10px] font-semibold py-1 tracking-[0.06em]"
+                  className="text-center text-[11px] font-semibold py-1 tracking-[0.06em]"
                   style={{ color: i === 0 ? PICKER_COLORS.sunday : i === 6 ? PICKER_COLORS.saturday : 'var(--color-muted)' }}
                 >
                   {w}

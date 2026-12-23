@@ -65,13 +65,3 @@ export function colorWithAlpha(hex: string, alpha: string): string {
   }
   return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alpha}` : hex
 }
-
-// 感知亮度(YIQ)。亮色 accent 直接當文字色貼在淺底(白 / accent-18)上
-// 對比不足 —— 黃 / 亮橘品牌(SQ / TR / 5J / Tigerair…)會糊。> 140 視為亮色,
-// 由呼叫端改用深色 ink。accent 永遠是 6 碼(brand.bg / tone.from)。
-export function isLightHex(hex: string): boolean {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) return false
-  const n = parseInt(hex.slice(1), 16)
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
-  return (r * 299 + g * 587 + b * 114) / 1000 > 140
-}

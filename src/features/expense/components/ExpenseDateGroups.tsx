@@ -101,7 +101,7 @@ export default function ExpenseDateGroups({
                 <span className="text-[12px] font-bold text-ink tracking-[0.02em]">
                   {formatDateHeading(date)}
                 </span>
-                <span className="text-[10.5px] text-muted tabular-nums">
+                <span className="text-[11px] text-muted tabular-nums">
                   · {items.length} 筆
                 </span>
               </div>

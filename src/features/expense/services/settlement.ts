@@ -145,7 +145,7 @@ function ensureSlot<T>(
 }
 
 /** Visual style for ghost participants — chip 灰色 + 「退」字。 */
-const GHOST_CHIP = { avatarLabel: '退', color: '#7a7a7a', bg: '#e5e5e5' } as const
+const GHOST_CHIP = { avatarLabel: '退', color: '#666666', bg: '#e5e5e5' } as const
 
 /**
  * Build a placeholder TripMember for a uid that appears in expenses but

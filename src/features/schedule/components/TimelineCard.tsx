@@ -77,12 +77,12 @@ export default function TimelineCard({ s, isLast, currency, onOpenDetails }: Pro
         }}
       >
         <div className={`-mx-3.5 -mt-3 flex min-w-0 flex-wrap items-center gap-1 px-3.5 pb-2.5 pt-3 ${s.description ? 'pr-[82px]' : ''}`}>
-          <span className={`inline-flex min-h-6 items-center rounded-[8px] px-1.5 text-[10.5px] font-bold tabular-nums ${
+          <span className={`inline-flex min-h-6 items-center rounded-[8px] px-1.5 text-[11px] font-bold tabular-nums ${
             displayStartTime ? 'bg-teal-pale text-teal' : 'bg-app text-muted'
           }`}>
             {displayTime}
           </span>
-          <span className="inline-flex min-h-6 items-center rounded-[8px] border border-border bg-app px-1.5 text-[10.5px] font-semibold text-muted tabular-nums">
+          <span className="inline-flex min-h-6 items-center rounded-[8px] border border-border bg-app px-1.5 text-[11px] font-semibold text-muted tabular-nums">
             停留 {s.durationMinutes} 分
           </span>
         </div>
@@ -116,13 +116,13 @@ export default function TimelineCard({ s, isLast, currency, onOpenDetails }: Pro
 
         <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5">
           <span
-            className="inline-flex min-h-6 items-center rounded-[8px] px-2 text-[10.5px] font-bold"
+            className="inline-flex min-h-6 items-center rounded-[8px] px-2 text-[11px] font-bold"
             style={{ color: cat.color, background: cat.bg }}
           >
             {SCHEDULE_CATEGORY_LABEL[s.category]}
           </span>
           {typeof s.estimatedCostMinor === 'number' && s.estimatedCostMinor > 0 && (
-            <span className="inline-flex min-h-6 items-center rounded-[8px] border border-border bg-app px-2 text-[10.5px] font-semibold text-muted tabular-nums">
+            <span className="inline-flex min-h-6 items-center rounded-[8px] border border-border bg-app px-2 text-[11px] font-semibold text-muted tabular-nums">
               {formatMinorAmount(s.estimatedCostMinor, currency)}
             </span>
           )}
@@ -134,13 +134,13 @@ export default function TimelineCard({ s, isLast, currency, onOpenDetails }: Pro
             onClick={event => event.stopPropagation()}
             onKeyDown={event => event.stopPropagation()}
           >
-            <summary className="absolute right-3 top-3 flex min-h-8 w-fit cursor-pointer list-none items-center gap-1.5 rounded-[9px] border border-warn/35 bg-warn-bg px-2.5 text-[10.5px] font-bold text-warn hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warn [&::-webkit-details-marker]:hidden">
+            <summary className="absolute right-3 top-3 flex min-h-8 w-fit cursor-pointer list-none items-center gap-1.5 rounded-[9px] border border-warn/35 bg-warn-bg px-2.5 text-[11px] font-bold text-warn hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warn [&::-webkit-details-marker]:hidden">
               <FileText size={12} strokeWidth={2} aria-hidden="true" />
               <span className="group-open:hidden">備註</span>
               <span className="hidden group-open:inline">收起</span>
             </summary>
             <div className="-mx-3.5 mt-3 border-t border-border px-3.5 pt-3">
-              <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-warn">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-warn">
                 <SquarePen size={12} strokeWidth={2.2} aria-hidden="true" />
                 備註事項
               </div>

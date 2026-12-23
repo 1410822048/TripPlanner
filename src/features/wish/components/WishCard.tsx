@@ -67,7 +67,7 @@ const LEAD_GLOW = 'rgba(201,161,74,0.20)'  // 第一名卡片的金色光暈(模
 /** 第 2、3 名號碼圓圈色 = 銀 / 銅。第 4 名以後不上色,退為中性(pale)。 */
 const RANK_COLOR: Record<number, string> = {
   2: '#98A2AC',  // 銀
-  3: '#B87C4E',  // 銅
+  3: '#C68C5E',  // 銅
 }
 
 interface Props {
@@ -225,8 +225,8 @@ function RankIndicator({ rank, showCrown, pending }: { rank: number; showCrown: 
       ) : (
         <span
           className={[
-            'w-5 h-5 rounded-full text-[10.5px] font-black flex items-center justify-center tabular-nums',
-            medalColor ? 'text-white' : 'bg-app text-muted',
+            'w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center tabular-nums',
+            medalColor ? 'text-ink' : 'bg-app text-muted',
           ].join(' ')}
           style={medalColor ? { background: medalColor } : undefined}
         >
@@ -273,7 +273,7 @@ function WishThumb({
 /** pending(保存中…)pill — 右上。 */
 function PendingPill() {
   return (
-    <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10.5px] font-semibold backdrop-blur-sm">
+    <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-sm">
       <PendingIndicator size={11} strokeWidth={2.4} />
     </div>
   )
@@ -294,7 +294,7 @@ function ProposerAvatar({ proposer }: { proposer?: TripMember }) {
       <MemberAvatar
         member={proposer}
         size={20}
-        className="border-[1.5px] border-surface text-[8.5px]"
+        className="border-[1.5px] border-surface"
         style={AVATAR_LAYER_STYLE}
       />
     </span>

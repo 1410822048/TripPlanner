@@ -71,7 +71,7 @@ export default function CurrencySection({
           </span>
         </span>
         {isForeignOpen && (
-          <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums opacity-80">
+          <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums">
             {sourceCurrency} → {tripCurrency}
           </span>
         )}
@@ -145,12 +145,12 @@ export default function CurrencySection({
             <div className="flex-1 min-w-0 flex flex-col gap-1 tabular-nums sm:flex-row sm:items-baseline sm:justify-between">
               <span className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-5">
                 <span>{formatMinorAmount(amountMinor, sourceCurrency)}</span>
-                <span className="opacity-60">→</span>
+                <span>→</span>
                 <span className="font-semibold">
                   {formatMinorAmount(previewConvertedMinor, tripCurrency)}
                 </span>
               </span>
-              <span className="shrink-0 whitespace-nowrap text-[10.5px] opacity-75">
+              <span className="shrink-0 whitespace-nowrap text-[11px]">
                 @ {fx.rateDecimal} ({fx.rateDate})
               </span>
             </div>

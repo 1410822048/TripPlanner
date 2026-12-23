@@ -118,7 +118,7 @@ export default function InviteModal({ isOpen, onClose, trip }: Props) {
         <p className="m-0 text-[12px] text-muted leading-[1.6] tracking-[0.02em]">
           可用邀請連結邀請旅伴。連結有效期限為 <span className="font-semibold text-ink">5 小時</span>，可供多人使用。
           <br />
-          <span className="text-[11px] opacity-80">建立新連結後，舊連結會自動失效。</span>
+          <span className="text-[11px]">建立新連結後，舊連結會自動失效。</span>
         </p>
 
         {/* Role picker */}
@@ -193,7 +193,7 @@ function InviteCard({ invite, now, url, revoking, onCopy, onRevoke }: {
       {/* Header: role chip + expiry countdown */}
       <div className="flex items-center justify-between">
         <RoleChip role={invite.role} />
-        <div className="text-[10.5px] text-muted font-semibold tracking-[0.04em]">
+        <div className="text-[11px] text-muted font-semibold tracking-[0.04em]">
           {formatInviteExpiry(invite.expiresAt, now)}
         </div>
       </div>
@@ -218,7 +218,7 @@ function InviteCard({ invite, now, url, revoking, onCopy, onRevoke }: {
       {/* URL display — monospace-ish read, truncated so long tokens don't
           break the card width; the Copy button ships the full URL. */}
       <div className="px-3 py-2 bg-app border border-border rounded-lg">
-        <div className="text-[10.5px] text-muted truncate" title={url}>
+        <div className="text-[11px] text-muted truncate" title={url}>
           {url}
         </div>
       </div>
@@ -264,10 +264,7 @@ function RoleTab({ label, sub, active, onClick }: {
       ].join(' ')}>
         {label}
       </div>
-      <div className={[
-        'text-[10px] mt-0.5',
-        active ? 'text-muted' : 'text-muted opacity-70',
-      ].join(' ')}>
+      <div className="text-[11px] mt-0.5 text-muted">
         {sub}
       </div>
     </button>
@@ -279,7 +276,7 @@ function RoleChip({ role }: { role: Role }) {
   return (
     <div
       className={[
-        'shrink-0 px-2 py-1 rounded-md text-[10px] font-bold tracking-[0.04em]',
+        'shrink-0 px-2 py-1 rounded-md text-[11px] font-bold tracking-[0.04em]',
         isEditor
           ? 'bg-accent-pale text-accent border border-accent/20'
           : 'bg-app text-muted border border-border',

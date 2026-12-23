@@ -32,7 +32,7 @@ export default function ReadonlyDetailRow({
         <Icon size={15} strokeWidth={2} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] font-black text-muted">
+        <div className="text-[11px] font-black text-muted">
           {label}
         </div>
         <div className={[

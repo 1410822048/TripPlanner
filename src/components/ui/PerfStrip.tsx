@@ -29,7 +29,7 @@ export default function PerfStrip() {
   const metrics = getPerfMetrics()
   return (
     <div
-      className="fixed bottom-2 right-2 z-[500] max-w-[260px] rounded-md p-2 text-[10px] leading-[1.4] font-mono"
+      className="fixed bottom-2 right-2 z-[500] max-w-[260px] rounded-md p-2 text-[11px] leading-[1.4] font-mono"
       style={{ background: 'rgba(0,0,0,0.78)', color: '#fff' }}
     >
       {metrics.map(metric => (

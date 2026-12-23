@@ -54,9 +54,9 @@ export default function TravelSegmentRow({ from, to, segment, notice }: Props) {
       </div>
       <div className={`ml-3 flex min-h-11 items-center justify-between gap-2 rounded-[14px] border bg-surface px-3 py-1.5 ${TONE_BORDER[notice?.tone ?? 'muted']}`}>
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-[10.5px] font-bold text-ink">{segmentLabel(estimate)}</span>
+          <span className="truncate text-[11px] font-bold text-ink">{segmentLabel(estimate)}</span>
           {(measuredOnRoute || notice) && (
-            <span className="truncate text-[10px] font-semibold leading-4 text-muted">
+            <span className="truncate text-[11px] font-semibold leading-4 text-muted">
               {measuredOnRoute && '依實際路線'}
               {measuredOnRoute && notice && ' · '}
               {notice && <span className={NOTICE_TONE_TEXT[notice.tone]}>{notice.text}</span>}
@@ -69,7 +69,7 @@ export default function TravelSegmentRow({ from, to, segment, notice }: Props) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`在 Google Maps 查看從 ${fromName ?? from.title} 到 ${toName ?? to.title} 的路線`}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[9px] bg-teal-pale px-2.5 text-[10px] font-bold text-teal no-underline hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[9px] bg-teal-pale px-2.5 text-[11px] font-bold text-teal no-underline hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <GoogleMapsIcon size={14} />
             路線

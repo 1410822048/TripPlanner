@@ -198,7 +198,7 @@ export default function TripSwitcher({
 
         <div className="flex-1 min-w-0 text-left">
           <div className={[
-            'text-[10px] font-bold tracking-[0.12em] uppercase mb-0.5',
+            'text-[11px] font-bold tracking-[0.12em] uppercase mb-0.5',
             open ? 'text-pick' : 'text-muted',
           ].join(' ')}>
             旅程紀錄
@@ -212,7 +212,7 @@ export default function TripSwitcher({
         </div>
 
         <div className={[
-          'flex items-center gap-[3px] px-2 py-1 rounded-card text-[10px] font-semibold tracking-[0.04em] shrink-0 transition-all',
+          'flex items-center gap-[3px] px-2 py-1 rounded-card text-[11px] font-semibold tracking-[0.04em] shrink-0 transition-all',
           open ? 'bg-pick text-white' : 'bg-app text-muted',
         ].join(' ')}>
           {open ? '收起' : '切換'}
@@ -253,10 +253,10 @@ export default function TripSwitcher({
               <div className="flex items-center justify-between px-1.5 pb-2">
                 <div className="flex items-center gap-1.5">
                   <FolderOpen size={13} strokeWidth={2.2} className="text-pick" aria-hidden="true" />
-                  <span className="text-[10px] font-bold text-muted tracking-[0.1em] uppercase">
+                  <span className="text-[11px] font-bold text-muted tracking-[0.1em] uppercase">
                     我的旅程
                   </span>
-                  <span className="text-[9.5px] text-muted font-semibold">
+                  <span className="text-[11px] text-muted font-semibold">
                     {trips.length} 趟
                   </span>
                 </div>
@@ -271,7 +271,7 @@ export default function TripSwitcher({
                       swipe.closeAll()
                     }}
                     className={[
-                      'text-[10.5px] font-semibold tracking-[0.04em] px-2 py-0.5 rounded-card border-none cursor-pointer transition-colors',
+                      'text-[11px] font-semibold tracking-[0.04em] px-2 py-0.5 rounded-card border-none cursor-pointer transition-colors',
                       editMode ? 'bg-pick text-white' : 'bg-app text-pick hover:bg-pick-pale',
                     ].join(' ')}
                   >
@@ -330,7 +330,7 @@ export default function TripSwitcher({
             <div className="px-2.5 pt-1.5 pb-3">
               <div className="flex items-center gap-1.5 px-1.5 pb-2">
                 <Settings size={13} strokeWidth={2.2} className="text-pick" aria-hidden="true" />
-                <span className="text-[10px] font-bold text-muted tracking-[0.1em] uppercase">
+                <span className="text-[11px] font-bold text-muted tracking-[0.1em] uppercase">
                   管理
                 </span>
               </div>
@@ -354,7 +354,7 @@ export default function TripSwitcher({
                     <div className="text-[13px] font-semibold text-ink">
                       掃描 QR Code 加入
                     </div>
-                    <div className="text-[10.5px] mt-px text-muted">
+                    <div className="text-[11px] mt-px text-muted">
                       掃描邀請 QR Code 加入旅程
                     </div>
                   </div>
@@ -390,8 +390,8 @@ export default function TripSwitcher({
                         {label}
                       </div>
                       <div className={[
-                        'text-[10.5px] mt-px',
-                        danger ? 'text-[#C07070]' : 'text-muted',
+                        'text-[11px] mt-px',
+                        danger ? 'text-[#A04040]' : 'text-muted',
                       ].join(' ')}>
                         {sub}
                       </div>

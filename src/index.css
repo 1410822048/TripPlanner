@@ -9,19 +9,19 @@
   --color-surface:     #FDFAF5;
   --color-border:      #E2DDD4;
   --color-ink:         #2E2B27;
-  --color-muted:       #9C9890;
+  --color-muted:       #6B675F;
   --color-dot:         #C5BDB0;
-  --color-teal:        #3D8B7A;
+  --color-teal:        #2F7263;
   --color-teal-pale:   #E4F0ED;
   --color-accent:      #4A6670;
   --color-accent-pale: #E8EFF1;
-  --color-pick:        #6B7A94;
+  --color-pick:        #5D6A81;
   --color-pick-pale:   #EAEDF3;
   --color-danger:      #A05050;
   --color-danger-pale: #FDF0F0;
   --color-danger-soft: #EDD0D0;
-  --color-rose:        #E04B5E;  /* ♥ like 色 — 投票/賛成度バー共用 */
-  --color-warn:        #B8874A;
+  --color-rose:        #C93549;  /* ♥ like 色 — 投票/賛成度バー共用 */
+  --color-warn:        #8A6130;
   --color-warn-bg:     #F7EEDC;
   --color-tile:        #F0EDE8;
 
@@ -122,6 +122,11 @@ html, body {
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+/* Tailwind 預設的 placeholder 是文字色的 50%，對比只有 2.9:1。 */
+@layer base {
+  ::placeholder { color: var(--color-muted); }
 }
 
 #root {

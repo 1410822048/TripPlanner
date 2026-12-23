@@ -70,7 +70,7 @@ export default function ScheduleReadonlyModal({
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-black"
+                className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-black"
                 style={{ background: style.bg, color: style.color }}
               >
                 {SCHEDULE_CATEGORY_LABEL[schedule.category]}
@@ -129,7 +129,7 @@ export default function ScheduleReadonlyModal({
 
       {schedule.description && (
         <section className="rounded-card border border-border bg-surface px-4 py-3">
-          <div className="flex items-center gap-1.5 text-[10px] font-black text-muted">
+          <div className="flex items-center gap-1.5 text-[11px] font-black text-muted">
             <FileText size={12} strokeWidth={2} />
             備註
           </div>

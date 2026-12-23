@@ -68,10 +68,10 @@ function StandardPassCard({ booking, whenLabel }: Props) {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className={[
-                'text-[10px] font-black uppercase',
+                'text-[11px] font-black uppercase',
                 hero.isBranded
                   ? 'rounded-full bg-white/70 px-2 py-0.5 text-muted shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
-                  : 'opacity-80',
+                  : '',
               ].join(' ')}>
                 {BOOKING_TYPE_META[booking.type].label}
               </span>
@@ -84,7 +84,7 @@ function StandardPassCard({ booking, whenLabel }: Props) {
             {subtitle && (
               <div className={[
                 'mt-2 text-[12px] font-bold truncate',
-                hero.isBranded ? 'text-muted' : 'opacity-85',
+                hero.isBranded ? 'text-muted' : '',
               ].join(' ')}>
                 {subtitle}
               </div>
@@ -162,7 +162,7 @@ function HotelPassCard({ booking, whenLabel }: Props) {
 
         <div className="absolute left-3 top-3 flex max-w-[calc(100%-96px)] items-center gap-1.5">
           <span className={[
-            'rounded-full px-2.5 py-1 text-[10.5px] font-black shadow-[0_4px_12px_rgba(0,0,0,0.12)]',
+            'rounded-full px-2.5 py-1 text-[11px] font-black shadow-[0_4px_12px_rgba(0,0,0,0.12)]',
             coverSrc || !hero.isBranded ? 'bg-white/90 text-ink' : 'bg-white/70 text-muted',
           ].join(' ')}>
             飯店
@@ -171,7 +171,7 @@ function HotelPassCard({ booking, whenLabel }: Props) {
           {hasAttachment && <AttachmentIndicator isImage={isImageAttachment(document)} />}
         </div>
         {nights !== null && (
-          <div className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[10.5px] font-black text-white backdrop-blur-sm">
+          <div className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-black text-white backdrop-blur-sm">
             {nights} 晚
           </div>
         )}
@@ -245,7 +245,7 @@ function PassFactCell({ fact }: { fact: PassFact }) {
   const Icon = fact.icon
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-1 text-[9.5px] font-black text-muted">
+      <div className="flex items-center gap-1 text-[11px] font-black text-muted">
         <Icon size={10} strokeWidth={2} className="shrink-0" />
         <span className="truncate">{fact.label}</span>
       </div>

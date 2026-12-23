@@ -62,7 +62,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
             header.sourceCurrency !== undefined && header.sourceAmountMinor !== undefined ? (
               <>
                 <div className="text-[11.5px] font-semibold text-ink">{formatMinorAmount(header.sourceAmountMinor, header.sourceCurrency)}</div>
-                <div className="text-[10px] text-muted font-medium mt-px">{formatMinorAmount(header.amountMinor ?? 0, currency)}</div>
+                <div className="text-[11px] text-muted font-medium mt-px">{formatMinorAmount(header.amountMinor ?? 0, currency)}</div>
               </>
             ) : (
               <div className="text-[11.5px] font-semibold text-ink">{formatMinorAmount(header.amountMinor ?? 0, currency)}</div>
@@ -73,19 +73,19 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
             </div>
           )}
           {viaUids.length > 0 && (
-            <div className="text-[10px] text-muted font-medium mt-px truncate">經 {viaUids.map(nameOf).join('、')}</div>
+            <div className="text-[11px] text-muted font-medium mt-px truncate">經 {viaUids.map(nameOf).join('、')}</div>
           )}
           {header.ownerRecorded && (
-            <div className="text-[10px] text-muted font-medium mt-px">由旅程擁有者代為記錄</div>
+            <div className="text-[11px] text-muted font-medium mt-px">由旅程擁有者代為記錄</div>
           )}
           {header.note && (
-            <div className="text-[10px] text-muted font-medium mt-px truncate" title={header.note}>{header.note}</div>
+            <div className="text-[11px] text-muted font-medium mt-px truncate" title={header.note}>{header.note}</div>
           )}
         </div>
         {orphanTotal > 0 && (
           <span
             aria-label={`未對應 ${formatMinorAmount(orphanTotal, currency)}`}
-            className="shrink-0 inline-flex items-center gap-0.5 px-1.5 h-5 rounded-full text-[9.5px] font-bold tracking-[0.02em]"
+            className="shrink-0 inline-flex items-center gap-0.5 px-1.5 h-5 rounded-full text-[11px] font-bold tracking-[0.02em]"
             style={{ background: '#FFF4E0', color: '#7A4A12', border: '1px solid #F0D49B' }}
           >
             <AlertCircle size={9} strokeWidth={2.5} />
@@ -93,7 +93,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
           </span>
         )}
         {pending && (
-          <span className="shrink-0 inline-flex items-center gap-1 h-6 text-[10px] font-semibold text-muted">
+          <span className="shrink-0 inline-flex items-center gap-1 h-6 text-[11px] font-semibold text-muted">
             <PendingIndicator size={10} />
           </span>
         )}
@@ -107,7 +107,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
             onBlur={() => setConfirming(false)}
             aria-label={confirming ? '確認刪除整筆清算紀錄（含所有轉交段）' : '刪除清算紀錄'}
             className={[
-              'shrink-0 flex items-center gap-0.5 px-2 h-6 rounded-full border-none text-[10px] font-bold tracking-[0.04em] cursor-pointer transition-colors',
+              'shrink-0 flex items-center gap-0.5 px-2 h-6 rounded-full border-none text-[11px] font-bold tracking-[0.04em] cursor-pointer transition-colors',
               confirming ? 'bg-danger text-white' : 'bg-transparent text-muted hover:bg-border',
             ].join(' ')}
           >
@@ -121,7 +121,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
             type="button"
             onClick={() => setOpen(o => !o)}
             aria-expanded={open}
-            className="mt-0.5 flex items-center gap-0.5 bg-transparent border-none p-0 cursor-pointer text-[10px] font-semibold text-muted hover:text-ink"
+            className="mt-0.5 flex items-center gap-0.5 bg-transparent border-none p-0 cursor-pointer text-[11px] font-semibold text-muted hover:text-ink"
           >
             <ChevronDown size={10} strokeWidth={2.5} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
             {open ? '收起' : `明細（${legs.length} 段）`}
@@ -133,7 +133,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
                 const sources = legSources(header, legIndex)
                 const traced = sources.reduce((sum, src) => sum + src.amountMinor, 0)
                 return (
-                  <li key={`${leg.fromUid}>${leg.toUid}`} className="text-[10.5px] text-ink">
+                  <li key={`${leg.fromUid}>${leg.toUid}`} className="text-[11px] text-ink">
                     <div className="flex items-center gap-1 tabular-nums">
                       <span className="truncate">{nameOf(leg.fromUid)}</span>
                       <ArrowRight size={9} strokeWidth={2.5} className="text-muted shrink-0" />
@@ -141,7 +141,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
                       <span className="ml-auto font-semibold">{formatMinorAmount(leg.amountMinor, currency)}</span>
                     </div>
                     {sources.length > 0 && (
-                      <div className="text-[10px] text-muted leading-[1.45]">
+                      <div className="text-[11px] text-muted leading-[1.45]">
                         來源：{sources.map(src =>
                           `${src.itemName ? `${src.expenseTitle} / ${src.itemName}` : src.expenseTitle} ${formatMinorAmount(src.amountMinor, currency)}`,
                         ).join('、')}
@@ -149,7 +149,7 @@ export default function SettlementRouteRow({ settlement: header, memberById, cur
                       </div>
                     )}
                     {orphan && (
-                      <div className="text-[10px] leading-[1.45]" style={{ color: '#7A4A12' }} title={ORPHAN_REASON_COPY[orphan.reason]}>
+                      <div className="text-[11px] leading-[1.45]" style={{ color: '#7A4A12' }} title={ORPHAN_REASON_COPY[orphan.reason]}>
                         {ORPHAN_REASON_LABEL[orphan.reason]} {formatMinorAmount(orphan.amountMinor, currency)}：{ORPHAN_REASON_COPY[orphan.reason]}
                       </div>
                     )}

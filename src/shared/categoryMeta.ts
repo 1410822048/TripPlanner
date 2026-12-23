@@ -38,10 +38,10 @@ export const SCHEDULE_CATEGORIES: { value: ScheduleCategory; label: string }[] =
 ]
 
 export const SCHEDULE_CATEGORY_STYLE: Record<ScheduleCategory, { bg: string; color: string }> = {
-  transport:     { bg:'#E8EEF5', color:'#4A6FA0' },
-  accommodation: { bg:'#F5EDE6', color:'#9A6840' },
+  transport:     { bg:'#E8EEF5', color:'#496D9D' },
+  accommodation: { bg:'#F5EDE6', color:'#90613C' },
   food:          { bg:'#F5E8E8', color:'#9A4848' },
   activity:      { bg:'#E6F2EC', color:'#3A7858' },
   shopping:      { bg:'#F0E8F5', color:'#724888' },
-  other:         { bg:'#EBEBEB', color:'#707070' },
+  other:         { bg:'#EBEBEB', color:'#696969' },
 }

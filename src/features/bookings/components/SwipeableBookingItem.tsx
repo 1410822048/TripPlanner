@@ -69,7 +69,7 @@ function SwipeableBookingItem({
             renderBody()
           )}
           {isPending && (
-            <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10.5px] font-semibold backdrop-blur-sm">
+            <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-sm">
               <PendingIndicator size={11} strokeWidth={2.4} />
             </div>
           )}

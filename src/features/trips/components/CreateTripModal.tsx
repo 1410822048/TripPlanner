@@ -136,7 +136,7 @@ export default function CreateTripModal({ isOpen, onClose }: Props) {
             請使用 Google 帳戶登入。
           </p>
           <GoogleSignInButton />
-          <p className="mt-5 text-[10.5px] text-muted leading-[1.6] tracking-[0.02em] max-w-[280px] mx-auto">
+          <p className="mt-5 text-[11px] text-muted leading-[1.6] tracking-[0.02em] max-w-[280px] mx-auto">
             登入後，預覽中的示範資料會<br />
             改為你自己的旅程。
           </p>

@@ -85,7 +85,7 @@ function SwipeableExpenseItem({
               <div className="text-[13px] font-semibold text-ink -tracking-[0.1px] overflow-hidden text-ellipsis whitespace-nowrap">
                 {expense.title}
               </div>
-              <div className="flex items-center gap-1.5 mt-0.5 text-[10.5px] text-muted">
+              <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted">
                 {isPending ? (
                   <PendingIndicator size={11} strokeWidth={2.2} />
                 ) : isLocked ? (
@@ -119,7 +119,7 @@ function SwipeableExpenseItem({
                 {formatMinorAmount(expense.amountMinor, currency)}
               </div>
               {expense.sourceCurrency && expense.sourceCurrency !== currency && (
-                <div className="text-[10.5px] text-muted tabular-nums leading-tight mt-0.5">
+                <div className="text-[11px] text-muted tabular-nums leading-tight mt-0.5">
                   {formatMinorAmount(expense.sourceAmountMinor!, expense.sourceCurrency)}
                 </div>
               )}

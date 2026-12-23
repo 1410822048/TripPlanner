@@ -102,7 +102,7 @@ export default function NotificationSettings({ uid }: { uid: string }) {
               <Info size={15} strokeWidth={2} aria-hidden />
               可從主畫面使用
             </div>
-            <div className="mt-2 text-[12px] leading-[1.7] text-accent/85">
+            <div className="mt-2 text-[12px] leading-[1.7] text-accent">
               請從瀏覽器的分享選單將 TripMate 加入主畫面，再由主畫面開啟。
             </div>
           </div>

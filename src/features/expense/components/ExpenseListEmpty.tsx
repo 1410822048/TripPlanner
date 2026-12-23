@@ -43,7 +43,7 @@ export default function ExpenseListEmpty({ canWrite, roleCanWrite, onAdd }: Prop
             <Camera size={14} strokeWidth={2.5} />
             從收據開始
           </button>
-          <div className="mt-2.5 text-[10.5px] text-muted">
+          <div className="mt-2.5 text-[11px] text-muted">
             也可以手動新增
           </div>
         </>

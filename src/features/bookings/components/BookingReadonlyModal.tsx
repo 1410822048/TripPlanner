@@ -135,7 +135,7 @@ export default function BookingReadonlyModal({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className={[
-                      'inline-flex rounded-full px-2 py-0.5 text-[10px] font-black',
+                      'inline-flex rounded-full px-2 py-0.5 text-[11px] font-black',
                       headerImage ? 'bg-white/90 text-ink' : hero.isBranded ? 'bg-white/70 text-muted' : 'bg-white/20 text-current',
                     ].join(' ')}>
                       {typeLabel}
@@ -143,7 +143,7 @@ export default function BookingReadonlyModal({
                     <BookingBrandPill theme={theme} variant={headerImage || !hero.isBranded ? 'light' : 'soft'} />
                     {nights !== null && (
                       <span className={[
-                        'inline-flex rounded-full px-2 py-0.5 text-[10px] font-black',
+                        'inline-flex rounded-full px-2 py-0.5 text-[11px] font-black',
                         headerImage ? 'bg-black/45 text-white backdrop-blur-sm' : hero.isBranded ? 'bg-white/70 text-muted' : 'bg-white/20 text-current',
                       ].join(' ')}>
                         {nights} 晚
@@ -154,7 +154,7 @@ export default function BookingReadonlyModal({
                     {title}
                   </div>
                   {subtitle && (
-                    <div className="mt-2 text-[12px] font-bold opacity-85 truncate">
+                    <div className="mt-2 text-[12px] font-bold truncate">
                       {subtitle}
                     </div>
                   )}
@@ -229,7 +229,7 @@ export default function BookingReadonlyModal({
 
         {booking.note && (
           <section className="rounded-card border border-border bg-surface px-4 py-3">
-            <div className="text-[10px] font-black text-muted">
+            <div className="text-[11px] font-black text-muted">
               備註
             </div>
             <div className="mt-2 text-[12.5px] leading-6 text-ink whitespace-pre-wrap break-words">
@@ -317,7 +317,7 @@ function TimelinePoint({
 }) {
   return (
     <div className={['min-w-0', align === 'right' ? 'text-right' : ''].join(' ')}>
-      <div className="text-[10px] font-black text-muted">
+      <div className="text-[11px] font-black text-muted">
         {label}
       </div>
       <div className="mt-1 text-[13px] font-bold text-ink leading-snug break-words">
@@ -361,7 +361,7 @@ function ActionLink({
 
 function actionClassName(fullWidth = false) {
   return [
-    'min-h-11 rounded-[14px] border no-underline flex items-center justify-center gap-1.5 px-3 transition-colors',
+    'min-h-11 rounded-[14px] border text-ink no-underline flex items-center justify-center gap-1.5 px-3 transition-colors',
     fullWidth ? 'col-span-2' : '',
   ].join(' ')
 }
@@ -370,6 +370,5 @@ function actionStyle(accent: string) {
   return {
     backgroundColor: colorWithAlpha(accent, '14'),
     borderColor: colorWithAlpha(accent, '28'),
-    color: accent,
   }
 }

@@ -164,7 +164,7 @@ function CollaboratorCard({ collaborator, onTripTap }: {
           <div className="text-[14px] font-black text-ink truncate -tracking-[0.1px]">
             {displayName}
           </div>
-          <div className="text-[10.5px] text-muted mt-0.5 tracking-[0.04em]">
+          <div className="text-[11px] text-muted mt-0.5 tracking-[0.04em]">
             {trips.length} 趟旅程
           </div>
         </div>
@@ -185,7 +185,7 @@ function CollaboratorCard({ collaborator, onTripTap }: {
                 <div className="text-[12.5px] font-semibold text-ink truncate">
                   {t.tripTitle}
                 </div>
-                <div className="text-[10.5px] text-muted mt-0.5">
+                <div className="text-[11px] text-muted mt-0.5">
                   {roleLabel(t.role)}
                 </div>
               </div>

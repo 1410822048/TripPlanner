@@ -142,7 +142,7 @@ export default function ExpenseItemAllocationSheet({
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="m-0 mb-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
+              <p className="m-0 mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
                 分攤
               </p>
               <h3 id={titleId} className="m-0 truncate text-[16px] font-black text-ink">
@@ -200,7 +200,7 @@ export default function ExpenseItemAllocationSheet({
                   <MemberAvatar member={member} size={30} />
                   <div className="min-w-0">
                     <div className="truncate text-[13px] font-bold text-ink">{member.displayName}</div>
-                    <div className="text-[10.5px] font-semibold text-teal">分攤中</div>
+                    <div className="text-[11px] font-semibold text-teal">分攤中</div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
@@ -233,7 +233,7 @@ export default function ExpenseItemAllocationSheet({
             })}
 
             {unselectedRows.length > 0 && selectedRows.length > 0 && (
-              <div className="px-1 pt-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted">
+              <div className="px-1 pt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
                 未選取
               </div>
             )}
@@ -246,7 +246,7 @@ export default function ExpenseItemAllocationSheet({
                 <MemberAvatar member={member} size={30} />
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-semibold text-ink">{member.displayName}</div>
-                  <div className="text-[10.5px] font-medium text-muted">未分攤</div>
+                  <div className="text-[11px] font-medium text-muted">未分攤</div>
                 </div>
                 <button
                   type="button"

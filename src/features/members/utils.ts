@@ -9,12 +9,12 @@ import type { TripMember } from '@/features/trips/types'
 // Curated palette — same visual weight as DEMO_MEMBERS in trips/mocks.ts.
 // Ordered so the first few slots match existing demo colours for continuity.
 const CHIP_PALETTE: { color: string; bg: string }[] = [
-  { color: '#3A7858', bg: '#C6DDD6' },
-  { color: '#4A6FA0', bg: '#BDC9DC' },
-  { color: '#9A6840', bg: '#DDC9B2' },
-  { color: '#724888', bg: '#CEBEDD' },
-  { color: '#A85A5A', bg: '#E2C5C5' },
-  { color: '#5A7A4A', bg: '#D0DCC2' },
+  { color: '#32684C', bg: '#C6DDD6' },
+  { color: '#39557A', bg: '#BDC9DC' },
+  { color: '#734E30', bg: '#DDC9B2' },
+  { color: '#68427C', bg: '#CEBEDD' },
+  { color: '#814545', bg: '#E2C5C5' },
+  { color: '#4A653D', bg: '#D0DCC2' },
 ]
 
 function hashId(id: string): number {

@@ -59,7 +59,7 @@ export default function SettlementHistory({
     <>
       <div className="my-3 border-t border-dashed border-border" />
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[10.5px] font-semibold text-muted tracking-[0.08em] uppercase">
+        <div className="text-[11px] font-semibold text-muted tracking-[0.08em] uppercase">
           已清算紀錄（{settlements.length} 筆）
         </div>
       </div>
@@ -73,9 +73,9 @@ export default function SettlementHistory({
           }}
         >
           <AlertCircle size={12} className="shrink-0 mt-px" style={{ color: '#B5651D' }} />
-          <div className="text-[10.5px] leading-[1.5]" style={{ color: '#7A4A12' }}>
+          <div className="text-[11px] leading-[1.5]" style={{ color: '#7A4A12' }}>
             <span className="font-semibold">未對應的清算 {formatMinorAmount(totalOrphanMinor, currency)}</span>
-            <span className="opacity-80">{' · '}{orphanReasonExplain(orphanByReason)}</span>
+            <span>{' · '}{orphanReasonExplain(orphanByReason)}</span>
           </div>
         </div>
       )}
@@ -102,7 +102,7 @@ export default function SettlementHistory({
           type="button"
           onClick={() => setExpanded(e => !e)}
           aria-expanded={expanded}
-          className="mt-1.5 w-full flex items-center justify-center gap-1 py-1.5 bg-transparent border-none cursor-pointer text-[10.5px] font-semibold text-muted hover:text-ink tracking-[0.04em] transition-colors"
+          className="mt-1.5 w-full flex items-center justify-center gap-1 py-1.5 bg-transparent border-none cursor-pointer text-[11px] font-semibold text-muted hover:text-ink tracking-[0.04em] transition-colors"
         >
           <ChevronDown
             size={12}

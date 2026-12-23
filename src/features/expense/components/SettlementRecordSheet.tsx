@@ -414,7 +414,7 @@ export default function SettlementRecordSheet({
             ) : fxPreview.isError || !fxPreview.rateDecimal ? (
               <span>無法取得匯率，請再試一次。</span>
             ) : (
-              <span className="tabular-nums opacity-90">
+              <span className="tabular-nums">
                 匯率 {fxPreview.rateDecimal}（{fxPreview.rateDate}）
               </span>
             )}

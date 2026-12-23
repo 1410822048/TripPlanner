@@ -38,26 +38,25 @@ export default function DaySelector({ dateRange, display, grouped, onSelectDay }
               aria-current={active ? 'date' : undefined}
               aria-label={`第 ${i + 1} 天 ${date}${hasItems ? `（${dayItems.length} 個行程）` : ''}`}
               className={[
-                'shrink-0 relative flex flex-col items-center px-3 pt-2.5 pb-2 rounded-2xl cursor-pointer transition-all min-w-[52px] gap-0.5',
+                'shrink-0 relative flex flex-col items-center px-2 pt-2.5 pb-2 rounded-2xl cursor-pointer transition-all min-w-[52px] gap-0.5',
                 active
                   ? 'border-0 bg-accent text-white'
                   : `border border-border bg-surface ${hasItems ? 'text-ink' : 'text-muted'}`,
-                hasItems || active ? 'opacity-100' : 'opacity-65',
               ].join(' ')}
             >
-              <span className="text-[8px] font-bold tracking-[0.08em] opacity-80 uppercase">
+              <span className="text-[11px] font-bold tracking-[0.08em] uppercase">
                 Day{i+1}
               </span>
               <span className="text-[20px] font-black leading-none">
                 {d.getDate()}
               </span>
-              <span className="text-[8.5px] opacity-70">
+              <span className="text-[11px]">
                 {d.toLocaleDateString('zh-TW', { weekday:'short' })}
               </span>
               {hasItems ? (
                 <div
                   className={[
-                    'absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-[5px] rounded-[9px] text-[10px] font-extrabold tracking-[0.02em] flex items-center justify-center border-2 border-app shadow-[0_2px_6px_rgba(0,0,0,0.12)] pointer-events-none',
+                    'absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-[5px] rounded-[9px] text-[11px] font-extrabold tracking-[0.02em] flex items-center justify-center border-2 border-app shadow-[0_2px_6px_rgba(0,0,0,0.12)] pointer-events-none',
                     active ? 'bg-white text-accent' : 'bg-teal text-white',
                   ].join(' ')}
                 >

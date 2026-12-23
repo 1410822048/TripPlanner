@@ -333,10 +333,7 @@ export default function WishPage() {
                   >
                     <t.icon size={14} strokeWidth={2} />
                     <span>{t.label}</span>
-                    <span className={[
-                      'text-[10.5px] font-medium tabular-nums',
-                      active ? 'text-muted' : 'text-muted opacity-70',
-                    ].join(' ')}>
+                    <span className="text-[11px] font-medium tabular-nums text-muted">
                       {counts[t.value]}
                     </span>
                   </button>
@@ -417,7 +414,7 @@ export default function WishPage() {
                 {rank === 4 && (
                   <div className="flex items-center gap-3 px-1 pt-1" aria-hidden>
                     <div className="flex-1 h-px bg-border" />
-                    <span className="text-[10.5px] font-semibold text-muted tracking-[0.06em]">
+                    <span className="text-[11px] font-semibold text-muted tracking-[0.06em]">
                       以上為前 3 名
                     </span>
                     <div className="flex-1 h-px bg-border" />

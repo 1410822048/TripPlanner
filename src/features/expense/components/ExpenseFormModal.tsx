@@ -553,9 +553,8 @@ export default function ExpenseFormModal({
       <FormField label="代墊者" error={errors.paidBy} required>
         {/* Avatar-only dot picker. The label inside the avatar IS the
             visual identifier (1-2 char initials with member colors), so
-            a separate chip label would be redundant. Selected gets an
-            accent ring offset, unselected fades to 60% opacity — same
-            language as iOS Maps' transport-mode picker. */}
+            a separate chip label would be redundant. Only the ring marks
+            the selection: fading the others hides their initials. */}
         <div className="flex gap-3 flex-wrap items-center">
           {payerCandidates.map(m => {
             const active = state.paidBy === m.id
@@ -568,9 +567,7 @@ export default function ExpenseFormModal({
                 aria-pressed={active}
                 className={[
                   'p-0 bg-transparent border-none cursor-pointer rounded-full transition-all',
-                  active
-                    ? 'ring-2 ring-accent ring-offset-2 ring-offset-app scale-110'
-                    : 'opacity-55 hover:opacity-100',
+                  active ? 'ring-2 ring-accent ring-offset-2 ring-offset-app scale-110' : '',
                 ].join(' ')}
               >
                 <MemberAvatar member={m} size={32} />

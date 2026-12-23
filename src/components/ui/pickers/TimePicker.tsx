@@ -94,7 +94,7 @@ export default function TimePicker({
         ].join(' ')}
       >
         {embeddedLabel && (
-          <span className="text-[10px] font-medium leading-4 text-muted">
+          <span className="text-[11px] font-medium leading-4 text-muted">
             {embeddedLabel}
           </span>
         )}

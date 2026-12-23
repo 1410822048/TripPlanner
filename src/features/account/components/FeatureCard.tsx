@@ -37,7 +37,7 @@ export default function FeatureCard({ label, sublabel, disabled, onClick, childr
           {label}
         </div>
         {sublabel && (
-          <div className="text-[10.5px] text-muted mt-0.5 tracking-[0.04em]">
+          <div className="text-[11px] text-muted mt-0.5 tracking-[0.04em]">
             {sublabel}
           </div>
         )}
