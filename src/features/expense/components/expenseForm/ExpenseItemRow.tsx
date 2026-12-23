@@ -61,6 +61,7 @@ export default function ExpenseItemRow({
           maxLength={EXPENSE_LIMITS.itemName}
           onChange={e => onSetName(index, e.target.value)}
           placeholder="項目名"
+          aria-label={`第 ${index + 1} 行名稱`}
           className={compactInputClass(false)}
         />
         <div className="min-w-0">
@@ -72,6 +73,7 @@ export default function ExpenseItemRow({
             value={item.amountText}
             onChange={e => onSetAmount(index, e.target.value)}
             placeholder="0"
+            aria-label={`第 ${index + 1} 行金額`}
           />
           {convertedItemAmount !== undefined && (
             <div className="mt-1 text-right text-[11px] font-semibold text-muted tabular-nums">

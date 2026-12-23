@@ -163,6 +163,7 @@ UI gating 走 `useCanWrite` + `useIsTripOwner` hooks(`features/trips/hooks/useTr
 | 元件 | 作用 |
 |---|---|
 | `BottomSheet` + `FormModalShell` | 5 個 form modal(Schedule/Booking/Expense/Wish/Planning)共用 wrapper。FormModalShell 內建 `saveError` 紅色 banner(AlertCircle + danger-pale) |
+| `FormField` | 欄位標題 + 錯誤訊息,並把標題綁給內容:子元素是單一受控輸入(有 `value`)時自動綁定(點標題會聚焦輸入框 / 開啟選擇器);輸入框外面還包了一層就傳 `htmlFor`;其餘內容自動成為以標題命名的 `role="group"`。`DatePicker` / `TimePicker` 的 `clearable` 只給選填欄位 |
 | `MemberAvatar` | 純圓 avatar(read-only)— SettlementSummary、voter stack、ExpenseFormModal 的 paidBy / split picker 都用這個。內建 Google photo `<img>` + onError 退回 label fallback |
 | `CurrencyInput` | 帶幣值前綴的 number input。**Flex layout 而非 absolute span**,任意 symbol 寬度都不會跟 placeholder「0」重疊(NT$ / CN¥ / HK$ 等多字元 symbol 用這個解)。`size='default'`(42px 主欄)/ `'compact'`(36px row 用)兩種變體 |
 | `SkeletonBar` / `SkeletonContainer` / `PageHeaderSkeleton` / `PageSkeletonShell` | Skeleton primitives;Container 支援 `embedded` prop 避免 nested animate-pulse |

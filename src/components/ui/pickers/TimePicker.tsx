@@ -1,15 +1,17 @@
 // src/components/ui/pickers/TimePicker.tsx
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Clock, X } from 'lucide-react'
+import type { FieldProps } from '../FormField'
 import PickerDialog from './PickerDialog'
 import { WHEEL_ITEM_HEIGHT, WHEEL_VISIBLE, WHEEL_PAD_ROWS } from './constants'
 
-interface Props {
+interface Props extends FieldProps {
   value:       string        // 'HH:MM' or ''
   onChange:    (v: string) => void
-  ariaLabel?:  string
   placeholder?: string
   error?:      boolean
+  /** 選填欄位才開：右側顯示清除鈕。 */
+  clearable?:  boolean
   /** 在觸發框內顯示欄位名稱，供緊湊的雙欄表單對齊使用。 */
   embeddedLabel?: string
   /** 分鐘間隔（預設 5）— 5 分鐘粒度足以涵蓋旅行行程 */
@@ -23,10 +25,12 @@ function snapMinute(m: number, step: number): number {
 }
 
 export default function TimePicker({
-  value, onChange, ariaLabel, placeholder = '選擇時間', error = false,
-  embeddedLabel, minuteStep = 5,
+  value, onChange, placeholder = '選擇時間', error = false, clearable = false,
+  embeddedLabel, minuteStep = 5, id, 'aria-labelledby': labelledBy,
 }: Props) {
   const [open, setOpen] = useState(false)
+  const valueId    = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const [hh, mm] = value ? value.split(':') : ['', '']
 
@@ -76,16 +80,19 @@ export default function TimePicker({
     <div className="relative min-w-0">
 
       {/* ── Trigger ────────────────────────────────────────────── */}
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={ariaLabel}
+      <button
+        ref={triggerRef}
+        type="button"
+        id={id}
+        aria-labelledby={labelledBy && `${labelledBy} ${valueId}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true) } }}
+        onClick={() => {
+          triggerRef.current?.focus() // 理由同 DatePicker
+          setOpen(true)
+        }}
         className={[
-          'flex w-full cursor-pointer rounded-input bg-app px-3',
+          'flex w-full cursor-pointer rounded-input bg-app px-3 text-left',
           embeddedLabel
             ? 'min-h-[74px] flex-col items-stretch gap-0 py-2'
             : 'min-h-12 items-center py-2.5',
@@ -98,28 +105,33 @@ export default function TimePicker({
             {embeddedLabel}
           </span>
         )}
-        <div className={`flex min-w-0 items-center gap-2 ${embeddedLabel ? 'mt-0.5' : 'flex-1'}`}>
+        <span className={`flex min-w-0 items-center gap-2 ${embeddedLabel ? 'mt-0.5' : 'flex-1'}`}>
           <Clock size={14} className="shrink-0 text-muted" />
           <span
+            id={valueId}
             className={[
-              'min-w-0 flex-1 truncate text-left text-[14px] leading-6',
+              'min-w-0 flex-1 truncate text-[14px] leading-6',
               value ? 'text-ink tracking-[0.02em]' : 'text-muted tracking-[0.04em]',
             ].join(' ')}
           >
             {value || placeholder}
           </span>
-          {value && (
-            <button
-              type="button"
-              onClick={e => { e.stopPropagation(); onChange('') }}
-              className="flex shrink-0 cursor-pointer items-center border-none bg-transparent p-0.5 text-muted"
-              aria-label="清除時間"
-            >
-              <X size={13} strokeWidth={2} />
-            </button>
-          )}
-        </div>
-      </div>
+        </span>
+      </button>
+      {clearable && value && (
+        <button
+          type="button"
+          onClick={() => {
+            triggerRef.current?.focus()
+            onChange('')
+          }}
+          // pt：內嵌標題時，讓 X 對齊下面那行時間。
+          className={`absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center border-none bg-transparent text-muted ${embeddedLabel ? 'pt-[5px]' : ''}`}
+          aria-label="清除時間"
+        >
+          <X size={13} strokeWidth={2} />
+        </button>
+      )}
 
       {/* ── Wheel Dialog ──────────────────────────────────────── */}
       <PickerDialog isOpen={open} onClose={() => setOpen(false)} title="選擇時間">

@@ -73,10 +73,11 @@ export default function SplitsSection({
               : customAmountOf(m.id)
 
             return (
-              <div
+              // 整列是 label：點名字也能勾選（自訂模式則跳到金額）。
+              <label
                 key={m.id}
                 className={[
-                  'flex items-center gap-2.5 px-2.5 py-1.5 rounded-input border-[1.5px] transition-colors',
+                  'flex items-center gap-2.5 px-2.5 py-1.5 rounded-input border-[1.5px] transition-colors cursor-pointer',
                   isIncluded ? 'border-border bg-surface' : 'border-border bg-app',
                 ].join(' ')}
               >
@@ -99,6 +100,7 @@ export default function SplitsSection({
                     </span>
                     <input
                       type="checkbox"
+                      aria-label={m.displayName}
                       checked={isIncluded}
                       onChange={() => onToggleIncluded(m.id)}
                       className="w-4 h-4 accent-accent cursor-pointer"
@@ -114,10 +116,11 @@ export default function SplitsSection({
                       value={custom[m.id] ?? ''}
                       onChange={e => onSetCustom(m.id, e.target.value)}
                       placeholder="0"
+                      aria-label={`${m.displayName} 的分攤金額`}
                     />
                   </div>
                 )}
-              </div>
+              </label>
             )
           })}
         </div>

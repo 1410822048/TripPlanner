@@ -9,7 +9,7 @@
 // Not an offline hand-off candidate: the trip create batch waits for the
 // server and must not be queued for a second attempt. Offline, the draft
 // stays and the sheet asks for a connection.
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import BottomSheet from '@/components/ui/BottomSheet'
 import FormModalShell from '@/components/ui/FormModalShell'
@@ -66,7 +66,8 @@ export default function CreateTripModal({ isOpen, onClose }: Props) {
   // the reason sits in the banner until the next attempt.
   const [refusal,     setRefusal]     = useState<string | null>(null)
 
-  const endDateRef = useRef<DatePickerHandle>(null)
+  const endDateRef    = useRef<DatePickerHandle>(null)
+  const destinationId = useId()
 
   function validate() {
     const parsed = CreateTripSchema.safeParse({
@@ -165,10 +166,11 @@ export default function CreateTripModal({ isOpen, onClose }: Props) {
         />
       </FormField>
 
-      <FormField label="目的地" error={errors.destination} required>
+      <FormField label="目的地" error={errors.destination} required htmlFor={destinationId}>
         <div className="relative">
           <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted" />
           <input
+            id={destinationId}
             value={destination}
             maxLength={200}
             onChange={e => setDestination(e.target.value)}

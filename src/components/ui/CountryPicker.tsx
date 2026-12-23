@@ -1,3 +1,4 @@
+import type { FieldProps } from './FormField'
 import SingleSelectPicker, { type SingleSelectOption } from './SingleSelectPicker'
 import { COUNTRY_OPTIONS } from '@/utils/country'
 
@@ -7,13 +8,13 @@ const COUNTRY_PICKER_OPTIONS: readonly SingleSelectOption[] = COUNTRY_OPTIONS.ma
   label: country.label,
 }))
 
-interface Props {
+interface Props extends FieldProps {
   value: string
   onChange: (code: string) => void
   error?: boolean
 }
 
-export default function CountryPicker({ value, onChange, error = false }: Props) {
+export default function CountryPicker({ value, onChange, error = false, ...field }: Props) {
   return (
     <SingleSelectPicker
       value={value}
@@ -23,6 +24,7 @@ export default function CountryPicker({ value, onChange, error = false }: Props)
       onChange={onChange}
       error={error}
       required
+      {...field}
     />
   )
 }

@@ -7,10 +7,11 @@
 // it, keeping the create / edit trip forms visually tight without
 // clipping CJK fallback font metrics.
 
+import type { FieldProps } from './FormField'
 import SingleSelectPicker, { type SingleSelectOption } from './SingleSelectPicker'
 import { CURRENCY_OPTIONS } from '@/utils/currency'
 
-interface Props {
+interface Props extends FieldProps {
   value:    string
   onChange: (code: string) => void
 }
@@ -21,7 +22,7 @@ const CURRENCY_PICKER_OPTIONS: readonly SingleSelectOption[] = CURRENCY_OPTIONS.
   label: currency.label,
 }))
 
-export default function CurrencyPicker({ value, onChange }: Props) {
+export default function CurrencyPicker({ value, onChange, ...field }: Props) {
   return (
     <SingleSelectPicker
       value={value}
@@ -29,6 +30,7 @@ export default function CurrencyPicker({ value, onChange }: Props) {
       title="選擇幣別"
       placeholder="請選擇幣別"
       onChange={onChange}
+      {...field}
     />
   )
 }

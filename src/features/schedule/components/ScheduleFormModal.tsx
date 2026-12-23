@@ -372,7 +372,7 @@ export default function ScheduleFormModal({
           <div className="flex min-w-0 flex-col gap-1.5">
             <TimePicker
               value={state.startTime}
-              ariaLabel="開始時間"
+              clearable
               embeddedLabel="開始時間"
               error={!!errors.startTime}
               onChange={v => {
@@ -458,11 +458,12 @@ export default function ScheduleFormModal({
         </button>
       </FormField>
 
-      <FormField label="地點">
+      <FormField label="地點" htmlFor="schedule-location">
         <div className="relative">
           <div className="relative">
             <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted" />
             <input
+              id="schedule-location"
               value={state.location}
               maxLength={200}
               role={locationSearchEnabled ? 'combobox' : undefined}

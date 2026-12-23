@@ -317,9 +317,10 @@ export default function SettlementRecordSheet({
               </div>
             )}
 
-            <FormField label="清算金額" error={errors.amount} required={isPayment}>
+            <FormField label="清算金額" error={errors.amount} required={isPayment} htmlFor={isPayment ? 'settlement-amount' : undefined}>
               {isPayment ? (
                 <CurrencyInput
+                  id="settlement-amount"
                   symbol={currencySymbol(tripCurrency)}
                   inputMode="decimal"
                   value={amountText}

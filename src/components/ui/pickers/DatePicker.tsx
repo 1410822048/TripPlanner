@@ -1,6 +1,7 @@
 // src/components/ui/pickers/DatePicker.tsx
-import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import type { FieldProps } from '../FormField'
 import PickerDialog from './PickerDialog'
 import { PICKER_COLORS } from './constants'
 import { fromLocalDateString } from '@/utils/dates'
@@ -8,11 +9,13 @@ import { fromLocalDateString } from '@/utils/dates'
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const MONTHS   = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月']
 
-interface Props {
+interface Props extends FieldProps {
   value:       string        // 'YYYY-MM-DD'
   onChange:    (v: string) => void
   placeholder?: string
   error?:      boolean
+  /** 選填欄位才開：右側顯示清除鈕。必填的日期清空了也不能儲存。 */
+  clearable?:  boolean
   /**
    * Optional inclusive lower bound — dates before this are rendered
    * disabled (greyed + non-clickable). 'YYYY-MM-DD' format. Used by
@@ -35,7 +38,10 @@ export interface DatePickerHandle {
 }
 
 const DatePicker = forwardRef<DatePickerHandle, Props>(function DatePicker(
-  { value, onChange, placeholder = '選擇日期', error = false, minDate, maxDate },
+  {
+    value, onChange, placeholder = '選擇日期', error = false, clearable = false, minDate, maxDate,
+    id, 'aria-labelledby': labelledBy,
+  },
   ref,
 ) {
   // Build a 'YYYY-MM-DD' from year/month/day for cheap lexicographic
@@ -149,26 +155,39 @@ const DatePicker = forwardRef<DatePickerHandle, Props>(function DatePicker(
   // 2026/12/23:半寬欄位在手機上放得下;「2026年 12月 23日」會被截掉日期。
   const displayText = parsed?.toLocaleDateString('zh-TW') ?? ''
 
+  const valueId    = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const showClear  = clearable && !!displayText
+
   const triggerBorder = error ? 'border-danger' : open ? 'border-accent' : 'border-border'
 
   return (
     <div className="relative min-w-0">
 
       {/* ── Trigger ────────────────────────────────────────────── */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => openPicker()}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker() } }}
+      <button
+        ref={triggerRef}
+        type="button"
+        id={id}
+        aria-labelledby={labelledBy && `${labelledBy} ${valueId}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => {
+          // Safari 點按 button 不會給它焦點；先給，選完日期才回得到這裡。
+          triggerRef.current?.focus()
+          openPicker()
+        }}
         className={[
           'w-full min-h-12 rounded-input bg-app px-3 py-2.5 gap-2',
           'flex items-center cursor-pointer',
           'border-[1.5px] transition-colors',
           triggerBorder,
+          showClear ? 'pr-8' : '',
         ].join(' ')}
       >
         <CalendarDays size={15} strokeWidth={2} className="shrink-0 text-muted" />
         <span
+          id={valueId}
           className={[
             'flex-1 text-left text-[14px] leading-6 min-w-0 truncate',
             displayText ? 'text-ink tracking-[0.02em]' : 'text-muted tracking-[0.04em]',
@@ -176,17 +195,20 @@ const DatePicker = forwardRef<DatePickerHandle, Props>(function DatePicker(
         >
           {displayText || placeholder}
         </span>
-        {displayText && (
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); onChange('') }}
-            className="text-muted flex items-center cursor-pointer p-0.5 shrink-0 bg-transparent border-none"
-            aria-label="清除日期"
-          >
-            <X size={13} strokeWidth={2} />
-          </button>
-        )}
-      </div>
+      </button>
+      {showClear && (
+        <button
+          type="button"
+          onClick={() => {
+            triggerRef.current?.focus() // 清除鈕會消失，焦點留在這一欄
+            onChange('')
+          }}
+          className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center border-none bg-transparent text-muted"
+          aria-label="清除日期"
+        >
+          <X size={13} strokeWidth={2} />
+        </button>
+      )}
 
       {/* ── Centered Dialog ───────────────────────────────────── */}
       <PickerDialog isOpen={open} onClose={() => setOpen(false)} title="選擇日期">

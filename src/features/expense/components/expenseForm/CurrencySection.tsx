@@ -78,16 +78,16 @@ export default function CurrencySection({
       </button>
 
       {isForeignOpen && (
-        <section id="foreign-currency-fields" className="flex flex-col gap-2">
+        <section id="foreign-currency-fields" className="flex flex-col gap-1.5">
           <FormField label="輸入幣別">
             <CurrencyPicker
               value={sourceCurrency}
               onChange={onSwitchCurrency}
             />
-            <p className="text-[11px] leading-relaxed text-muted">
-              輸入的金額會換算為 {tripCurrency} 後儲存
-            </p>
           </FormField>
+          <p className="text-[11px] leading-relaxed text-muted">
+            輸入的金額會換算為 {tripCurrency} 後儲存
+          </p>
         </section>
       )}
 

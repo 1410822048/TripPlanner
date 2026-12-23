@@ -501,6 +501,7 @@ export default function BookingFormModal({
                 if (v) setTimeout(() => checkOutRef.current?.open({ viewDate: v }), 160)
               }}
               placeholder="日期"
+              clearable
               minDate={tripStartDate}
               maxDate={tripEndDate}
             />
@@ -511,6 +512,7 @@ export default function BookingFormModal({
               value={state.checkOut}
               onChange={v => setField('checkOut', v)}
               placeholder="日期"
+              clearable
               error={!!errors.checkOut}
               minDate={tripStartDate}
               maxDate={tripEndDate}
@@ -523,6 +525,7 @@ export default function BookingFormModal({
             value={state.checkIn}
             onChange={v => setField('checkIn', v)}
             placeholder="日期"
+            clearable
             minDate={tripStartDate}
             maxDate={tripEndDate}
           />

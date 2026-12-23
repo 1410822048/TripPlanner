@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import type { FieldProps } from './FormField'
 import PickerDialog from './pickers/PickerDialog'
 
 export interface SingleSelectOption {
@@ -8,7 +9,7 @@ export interface SingleSelectOption {
   label: string
 }
 
-interface Props {
+interface Props extends FieldProps {
   value: string
   options: readonly SingleSelectOption[]
   title: string
@@ -29,6 +30,8 @@ export default function SingleSelectPicker({
   ariaLabel,
   error = false,
   required = false,
+  id,
+  'aria-labelledby': labelledBy,
 }: Props) {
   const [open, setOpen] = useState(false)
   const selected = options.find(option => option.value === value)
@@ -44,7 +47,10 @@ export default function SingleSelectPicker({
     <>
       <button
         type="button"
+        id={id}
         aria-label={accessibleLabel}
+        // 標題 + 目前的值（指回自己，取上面的 aria-label）。
+        aria-labelledby={labelledBy && `${labelledBy} ${id}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-invalid={error || undefined}

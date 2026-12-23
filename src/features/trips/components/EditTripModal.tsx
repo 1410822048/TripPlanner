@@ -6,7 +6,7 @@
 // saved into it. The host stamps {tripId, uid} at open and refuses the
 // save with FORM_SCOPE_CHANGED_MESSAGE (shown in `saveError`) on mismatch;
 // the draft stays either way.
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { tripDateRangeError } from '@/utils/tripDateRange'
 import { AlertTriangle, MapPin } from 'lucide-react'
 import FormModalShell from '@/components/ui/FormModalShell'
@@ -69,6 +69,7 @@ export default function EditTripModal({
 
   const titleRef   = useRef<HTMLInputElement>(null)
   const endDateRef = useRef<DatePickerHandle>(null)
+  const destId     = useId()
 
   useAutoFocus(titleRef, isOpen && !!editTarget)
 
@@ -154,10 +155,11 @@ export default function EditTripModal({
         />
       </FormField>
 
-      <FormField label="目的地" error={errors.dest} required>
+      <FormField label="目的地" error={errors.dest} required htmlFor={destId}>
         <div className="relative">
           <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted" />
           <input
+            id={destId}
             value={state.dest}
             maxLength={200}
             onChange={e => setField('dest', e.target.value)}
