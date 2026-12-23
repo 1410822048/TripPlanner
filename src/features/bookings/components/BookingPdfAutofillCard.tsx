@@ -34,7 +34,7 @@ export default function BookingPdfAutofillCard({ pdf }: { pdf: BookingPdfAutofil
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-black uppercase leading-[1.15] tracking-[0.14em] text-pick">
-                Automatic import
+                自動匯入
               </span>
               <span className="mt-0.5 block text-[15px] font-black leading-[1.25] text-accent">
                 {pdf.buttonLabel}

@@ -1,6 +1,6 @@
 // src/features/schedule/components/DaySelector.tsx
 // Horizontally-scrolling day-picker chips above the timeline. Each chip
-// shows Day{N} / day-of-month / weekday + a count badge when there are
+// shows 第{N}天 / day-of-month / weekday + a count badge when there are
 // schedules on that date. Active day is filled accent; days with items
 // are darker than empty days.
 //
@@ -44,8 +44,8 @@ export default function DaySelector({ dateRange, display, grouped, onSelectDay }
                   : `border border-border bg-surface ${hasItems ? 'text-ink' : 'text-muted'}`,
               ].join(' ')}
             >
-              <span className="text-[11px] font-bold tracking-[0.08em] uppercase">
-                Day{i+1}
+              <span className="text-[11px] font-bold">
+                第{i + 1}天
               </span>
               <span className="text-[20px] font-black leading-none">
                 {d.getDate()}

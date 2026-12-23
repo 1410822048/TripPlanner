@@ -314,7 +314,7 @@ export default function PdfZoomViewport({ children }: Props) {
             {Math.round(scale * 100)}%
           </div>
           <ZoomButton
-            label="拡大"
+            label="放大"
             disabled={scale >= MAX_SCALE - ZOOMED_EPSILON}
             onClick={() => commitScale(scaleRef.current + ZOOM_STEP)}
           >

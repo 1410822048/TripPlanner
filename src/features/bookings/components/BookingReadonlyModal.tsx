@@ -293,14 +293,14 @@ function RouteTimeline({
   return (
     <div className="border-t border-border px-4 py-3">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <TimelinePoint label="出発" value={origin} />
+        <TimelinePoint label="出發" value={origin} />
         <div
           className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ backgroundColor: colorWithAlpha(accent, '18'), color: accent }}
         >
           <Route size={17} strokeWidth={2.2} />
         </div>
-        <TimelinePoint label="到着" value={destination} align="right" />
+        <TimelinePoint label="抵達" value={destination} align="right" />
       </div>
     </div>
   )

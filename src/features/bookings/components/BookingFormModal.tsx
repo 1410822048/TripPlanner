@@ -109,7 +109,7 @@ function HotelTitleTicketEditor({
 
           <div className="min-w-0">
             <label htmlFor={titleId} className="block text-[11px] font-black uppercase tracking-[0.13em] text-warn">
-              Hotel accommodation
+              飯店名稱
               <span className="ml-[3px] text-danger">*</span>
             </label>
             <div className="mt-1 flex min-w-0 items-center gap-1.5">
@@ -407,13 +407,12 @@ export default function BookingFormModal({
             <span aria-hidden className="absolute -right-2 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-border bg-app" />
             <div className="grid grid-cols-[minmax(0,1fr)_42px_minmax(0,1fr)] items-center">
               <label className="min-w-0 px-4 py-3">
-                <span className="block text-[11px] font-black leading-none text-muted">DEPARTURE</span>
+                <span className="block text-[11px] font-black leading-none text-muted">出發地</span>
                 <input
                   value={state.origin}
                   maxLength={BOOKING_LIMITS.origin}
                   onChange={e => setField('origin', e.target.value)}
                   placeholder={state.type === 'flight' ? 'TPE' : '東京駅'}
-                  aria-label="出發地"
                   className={bookingRouteInputClass(!!errors.origin)}
                 />
               </label>
@@ -422,13 +421,12 @@ export default function BookingFormModal({
                 <span aria-hidden className="h-px w-8 border-t border-dashed border-border" />
               </div>
               <label className="min-w-0 px-4 py-3 text-right">
-                <span className="block text-[11px] font-black leading-none text-muted">ARRIVAL</span>
+                <span className="block text-[11px] font-black leading-none text-muted">目的地</span>
                 <input
                   value={state.destination}
                   maxLength={BOOKING_LIMITS.destination}
                   onChange={e => setField('destination', e.target.value)}
                   placeholder={state.type === 'flight' ? 'NRT' : '京都駅'}
-                  aria-label="目的地"
                   className={`${bookingRouteInputClass(!!errors.destination)} text-right`}
                 />
               </label>

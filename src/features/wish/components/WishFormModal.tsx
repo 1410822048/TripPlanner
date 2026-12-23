@@ -199,7 +199,7 @@ export default function WishFormModal({
         />
       </FormField>
 
-      <FormField label="説明">
+      <FormField label="說明">
         <textarea
           value={state.description}
           maxLength={WISH_LIMITS.description}

@@ -161,7 +161,7 @@ describe('BookingFormModal link defaults', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: '飯店' }))
-    fireEvent.change(screen.getByLabelText(/hotel accommodation/i), {
+    fireEvent.change(screen.getByLabelText(/飯店名稱/), {
       target: { value: '星のや東京 / Hoshinoya' },
     })
     fireEvent.click(screen.getByRole('button', { name: '手動新增訂單' }))

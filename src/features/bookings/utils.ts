@@ -52,7 +52,7 @@ export const BOOKING_TYPE_ORDER: Booking['type'][] = ['flight', 'hotel', 'train'
 
 /**
  * Primary user-facing label for a booking. Transport types prefer the
- * "出発 → 到着" route; everything else uses the title. Falls back to a
+ * "出發 → 抵達" route; everything else uses the title. Falls back to a
  * generic word when neither is set so the UI never renders an empty header.
  */
 export function bookingDisplayName(b: Booking): string {
