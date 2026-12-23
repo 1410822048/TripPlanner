@@ -15,7 +15,7 @@
 // Form modals already mount fresh per edit target (parent passes
 // `key={editTarget?.id ?? 'new'}` and conditionally renders), so this
 // component's local state resets correctly between edits.
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 interface Props {
   /** The user-visible noun for what's being deleted. Composed into
@@ -30,16 +30,22 @@ interface Props {
 }
 
 export default function DeleteConfirm({ noun, onDelete, disabled = false }: Props) {
-  const [confirming, setConfirming] = useState(false)
+  // Each step unmounts the button that was just pressed, so the next one takes
+  // focus; otherwise Tab restarts at the top of the form. `undefined` = not
+  // opened yet: the trigger must not steal focus when the form mounts.
+  const [confirming, setConfirming] = useState<boolean>()
+  const promptId = useId()
 
   if (confirming) {
     return (
       <div className="flex gap-2 p-3 rounded-xl bg-danger-pale border border-danger-soft">
-        <span className="flex-1 text-[12px] text-danger self-center leading-[1.5]">
+        <span id={promptId} className="flex-1 text-[12px] text-danger self-center leading-[1.5]">
           確定要刪除{noun}嗎？
         </span>
         <button
           type="button"
+          autoFocus
+          aria-describedby={promptId}
           onClick={() => setConfirming(false)}
           className="px-3 py-1.5 rounded-lg border border-border bg-transparent text-muted text-[12px] font-medium cursor-pointer whitespace-nowrap hover:bg-app transition-colors"
         >
@@ -60,6 +66,7 @@ export default function DeleteConfirm({ noun, onDelete, disabled = false }: Prop
   return (
     <button
       type="button"
+      autoFocus={confirming === false}
       onClick={() => setConfirming(true)}
       disabled={disabled}
       className="w-full p-[11px] rounded-xl border border-danger-soft bg-transparent text-danger text-[13px] font-medium cursor-pointer tracking-[0.04em] hover:bg-danger-pale transition-colors disabled:opacity-50 disabled:cursor-default disabled:hover:bg-transparent"

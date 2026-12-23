@@ -122,20 +122,11 @@ function foreignExpenseWithItems(): Expense {
   } as Expense
 }
 
-function renderModal(editTarget: Expense) {
+function renderModal(editTarget: Expense | null, onDelete?: () => void) {
   return render(
     <ExpenseFormModal
       editTarget={editTarget} defaultDate="2026-06-04" members={members}
-      isOpen onClose={() => {}} onSave={vi.fn()}
-    />,
-  )
-}
-
-function renderCreateModal() {
-  return render(
-    <ExpenseFormModal
-      editTarget={null} defaultDate="2026-06-04" members={members}
-      isOpen onClose={() => {}} onSave={vi.fn()}
+      isOpen onClose={() => {}} onSave={vi.fn()} onDelete={onDelete}
     />,
   )
 }
@@ -154,7 +145,7 @@ beforeEach(() => {
 
 describe('ExpenseFormModal — re-OCR dispatch', () => {
   it('single receipt entry keeps upload as attach-only', async () => {
-    const { container } = renderCreateModal()
+    const { container } = renderModal(null)
     const uploadInput = container.querySelectorAll('input[type="file"]')[1] as HTMLInputElement
     const file = new File(['x'], 'receipt.jpg', { type: 'image/jpeg' })
     const receipt = new File(['prepared'], 'receipt.webp', { type: 'image/webp' })
@@ -169,7 +160,7 @@ describe('ExpenseFormModal — re-OCR dispatch', () => {
   })
 
   it('single receipt entry keeps camera as auto-OCR', async () => {
-    const { container } = renderCreateModal()
+    const { container } = renderModal(null)
     const cameraInput = container.querySelector('input[capture="environment"]') as HTMLInputElement
     const file = new File(['x'], 'capture.jpg', { type: 'image/jpeg' })
     const receipt = new File(['prepared'], 'capture.webp', { type: 'image/webp' })
@@ -364,6 +355,25 @@ describe('ExpenseFormModal — re-OCR dispatch', () => {
       tripId: 'trip-1',
       expenseId: 'e1',
     }))
+  })
+})
+
+describe('ExpenseFormModal — delete', () => {
+  it('deletes only after the second step', () => {
+    const onDelete = vi.fn()
+    renderModal(foreignExpense(), onDelete)
+
+    fireEvent.click(screen.getByRole('button', { name: '刪除費用' }))
+    expect(onDelete).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '刪除' }))
+    expect(onDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('is absent without delete permission, and while creating', () => {
+    renderModal(foreignExpense())
+    renderModal(null, vi.fn())
+    expect(screen.queryByRole('button', { name: '刪除費用' })).toBeNull()
   })
 })
 

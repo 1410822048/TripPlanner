@@ -31,6 +31,7 @@ import { reconcileReceipt } from '@tripmate/expense-materialize'
 import { convertMinorHalfEven } from '@tripmate/fx-core'
 import FormModalShell from '@/components/ui/FormModalShell'
 import FormField from '@/components/ui/FormField'
+import DeleteConfirm from '@/components/ui/DeleteConfirm'
 import { inputClass } from '@/components/ui/inputStyle'
 import MemberAvatar from '@/components/ui/MemberAvatar'
 import CategoryChipRow from '@/components/ui/CategoryChipRow'
@@ -114,6 +115,8 @@ interface Props {
   /** Returns the mutation promise when the result carries `reportInForm`;
    *  the form tracks it (rejects with the Worker's error). */
   onSave:      (result: ExpenseFormResult) => void | Promise<unknown>
+  /** Only present in edit mode for users with delete permission. */
+  onDelete?:   () => void
 }
 
 function initFormState(
@@ -133,7 +136,7 @@ function initFormState(
 }
 
 export default function ExpenseFormModal({
-  editTarget, defaultDate, members, isOpen, saveError, onClose, onSave,
+  editTarget, defaultDate, members, isOpen, saveError, onClose, onSave, onDelete,
 }: Props) {
   const tripCurrency = useTripCurrency()
   const tripId = useTripId()
@@ -638,6 +641,8 @@ export default function ExpenseFormModal({
           className={`${inputClass(false)} resize-none leading-[1.6] py-2.5 h-auto`}
         />
       </FormField>
+
+      {editTarget && onDelete && <DeleteConfirm noun="費用" onDelete={onDelete} disabled={awaited.saving} />}
 
       {previewOpen && (att.hasNewFile || att.fullPath) && (
         <AttachmentPreviewModal

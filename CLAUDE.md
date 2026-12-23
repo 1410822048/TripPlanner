@@ -103,7 +103,7 @@ UI gating 走 `useCanWrite` + `useIsTripOwner` hooks(`features/trips/hooks/useTr
   - 拍照按鈕 → capture=environment + auto-OCR
   - 上傳按鈕 → 純上傳,手動點「讀取明細」才 OCR
   - 滑左 row → 刪除
-  - 點 row(非 pending)→ edit
+  - 點 row(非 pending)→ edit;編輯表單底部也有「刪除費用」(兩段確認,與滑刪共用 `startDelete`)——滑動手勢不支援鍵盤與螢幕閱讀器
 
 ### `/wish` — WishPage
 - **CRUD**: `useCreateWish` / `useUpdateWish` / `useDeleteWish`(`features/wish/hooks/useWishes.ts`)

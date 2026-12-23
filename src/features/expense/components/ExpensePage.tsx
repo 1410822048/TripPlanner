@@ -346,20 +346,34 @@ export default function ExpensePage() {
     setRecordTarget(null)
   }
 
-  async function handleSwipeDelete(e: Expense) {
-    swipe.closeAll()
-    if (isDemo) { signIn.open(); return }
-    if (!ledgerReady) { toast.error(LEDGER_UNAVAILABLE_MESSAGE); return }
+  /** Shared by the row swipe and the form: starts the delete, or returns why not. */
+  function startDelete(e: Expense): string | null {
+    if (!ledgerReady) return LEDGER_UNAVAILABLE_MESSAGE
     // Epoch first — a dispatched gesture can still land after the flip, and
     // the global toast deliberately skips UpdateRequiredError.
     const writeBlockReason = getClientWriteBlockReason()
-    if (writeBlockReason) { toast.error(writeBlockReason); return }
-    if (!isOwner && lockedExpenseIds.has(e.id)) {
-      toast.error('只有擁有者可以編輯已清算的費用')
-      return
-    }
+    if (writeBlockReason) return writeBlockReason
+    if (!isOwner && lockedExpenseIds.has(e.id)) return '只有擁有者可以編輯已清算的費用'
     // Hook onError rolls back the optimistic remove and shows the toast.
-    await deleteMut.mutateAsync({ expenseId: e.id }).catch(() => {})
+    deleteMut.mutate({ expenseId: e.id })
+    return null
+  }
+
+  function handleSwipeDelete(e: Expense) {
+    swipe.closeAll()
+    if (isDemo) { signIn.open(); return }
+    const refused = startDelete(e)
+    if (refused) toast.error(refused)
+  }
+
+  /** Inline delete from the edit form; a refusal keeps the draft and says why. */
+  function handleFormDelete() {
+    const target = modal.editTarget
+    if (!target) return
+    if (modal.scopeChanged) { modal.setError(FORM_SCOPE_CHANGED_MESSAGE); return }
+    const refused = startDelete(target)
+    if (refused) { modal.setError(refused); return }
+    modal.close()
   }
 
   return (
@@ -514,6 +528,7 @@ export default function ExpensePage() {
           saveError={modal.saveError}
           onClose={modal.close}
           onSave={handleSave}
+          onDelete={modal.editTarget && !isDemo && canWrite ? handleFormDelete : undefined}
         />
       )}
 

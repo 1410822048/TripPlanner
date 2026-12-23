@@ -128,7 +128,7 @@ vi.mock('../hooks/useExpenses', async () => {
       isError: !!harness.expenseError, error: harness.expenseError, refetch: harness.refetch }),
     useCreateExpense: () => ({ mutate: harness.createExpense, mutateAsync: harness.createExpenseAsync }),
     useUpdateExpense: () => ({ mutate: harness.updateExpense }),
-    useDeleteExpense: () => ({ mutateAsync: harness.deleteExpense }),
+    useDeleteExpense: () => ({ mutate: harness.deleteExpense }),
   }
 })
 
@@ -217,11 +217,12 @@ vi.mock('./SettlementRecordSheet', () => ({
   ),
 }))
 vi.mock('./ExpenseFormModal', () => ({
-  default: ({ editTarget, members, onSave, saveError }: {
+  default: ({ editTarget, members, onSave, onDelete, saveError }: {
     editTarget: Expense | null
     members: TripMember[]
     saveError?: string | null
     onSave: (result: Record<string, unknown>) => void | Promise<unknown>
+    onDelete?: () => void
   }) => (
     <div
       role="dialog"
@@ -238,6 +239,7 @@ vi.mock('./ExpenseFormModal', () => ({
       >
         mock expense save
       </button>
+      {onDelete && <button type="button" onClick={onDelete}>mock expense delete</button>}
     </div>
   ),
 }))
@@ -322,7 +324,6 @@ beforeEach(() => {
   harness.settleSubmit = null
   harness.lastSavePromise = null
   harness.deleteExpense.mockReset()
-  harness.deleteExpense.mockResolvedValue(undefined)
   harness.createSettlement.mockReset()
   harness.createSettlementAsync.mockReset()
   harness.deleteSettlement.mockReset()
@@ -412,6 +413,46 @@ describe('ExpensePage read-first expense flow', () => {
     expect(harness.closeModal).not.toHaveBeenCalled()
     expect(harness.createExpense).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog', { name: 'expense-create' })).toBeTruthy()
+  })
+
+  it('deletes from the edit form and closes it', () => {
+    harness.modalIsOpen = true
+    harness.modalEditTarget = expense()
+
+    render(<ExpensePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'mock expense delete' }))
+
+    expect(harness.deleteExpense).toHaveBeenCalledWith({ expenseId: 'e1' })
+    expect(harness.closeModal).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['the trip changed under it', () => { harness.modalScopeChanged = true }, '旅程或帳號已切換，請關閉表單後重新開啟'],
+    ['the ledger is incomplete', () => { harness.unconfirmed = true }, '尚未完整載入'],
+    ['this client is out of date', () => { harness.writeBlockReason = '請先更新 App 才能儲存' }, '請先更新 App 才能儲存'],
+  ])('keeps the edit form open instead of deleting when %s', (_why, arrange, message) => {
+    harness.modalIsOpen = true
+    harness.modalEditTarget = expense()
+    arrange()
+
+    render(<ExpensePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'mock expense delete' }))
+
+    expect(harness.deleteExpense).not.toHaveBeenCalled()
+    expect(harness.closeModal).not.toHaveBeenCalled()
+    expect(harness.setModalError).toHaveBeenCalledWith(expect.stringContaining(message))
+  })
+
+  it.each([
+    ['a viewer', () => { harness.canWrite = false }],
+    ['a demo visitor', () => { harness.isDemo = true }],
+  ])('offers no form delete to %s', (_who, arrange) => {
+    harness.modalIsOpen = true
+    harness.modalEditTarget = expense()
+    arrange()
+
+    render(<ExpensePage />)
+    expect(screen.queryByRole('button', { name: 'mock expense delete' })).toBeNull()
   })
 
   it('opens the read-only detail sheet before editing an expense', () => {
