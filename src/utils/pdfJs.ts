@@ -7,7 +7,16 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 // VerbosityLevel.ERRORS is 0 in pdf.js. Keeping this numeric avoids a
 // top-level react-pdf import from upload service modules in Node/Vitest.
-export const PDF_DOCUMENT_OPTIONS = { verbosity: 0 }
+//
+// cMapUrl / wasmUrl are served by the `pdfjs-data` plugin in vite.config.ts.
+// Without them pdf.js draws nothing (and extracts no text) for CJK PDFs that
+// rely on a predefined CMap, and leaves JPEG 2000 / JBIG2 images blank.
+export const PDF_DOCUMENT_OPTIONS = {
+  verbosity:  0,
+  cMapUrl:    '/pdfjs/cmaps/',
+  cMapPacked: true,
+  wasmUrl:    '/pdfjs/wasm/',
+}
 
 type ReactPdfModule = typeof import('react-pdf')
 type PdfJsModule = ReactPdfModule['pdfjs']

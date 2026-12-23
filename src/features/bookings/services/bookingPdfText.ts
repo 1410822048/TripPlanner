@@ -8,7 +8,7 @@ import {
   PDF_UNREADABLE,
   PdfPageLimitError,
 } from '@tripmate/pdf-page-limit'
-import { getPdfJs } from '@/utils/pdfJs'
+import { getPdfJs, PDF_DOCUMENT_OPTIONS } from '@/utils/pdfJs'
 
 const PDF_MIME = 'application/pdf'
 const PDF_TEXT_PARSE_TIMEOUT_MS = 15_000
@@ -186,7 +186,7 @@ export async function extractBookingPdfText(file: File, signal?: AbortSignal): P
 
     const task = pdfjs.getDocument({
       data,
-      verbosity: pdfjs.VerbosityLevel.ERRORS,
+      ...PDF_DOCUMENT_OPTIONS,
       ...PDF_PARSE_OPTIONS,
     })
     loadingTask = task

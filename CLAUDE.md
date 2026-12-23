@@ -89,7 +89,7 @@ UI gating 走 `useCanWrite` + `useIsTripOwner` hooks(`features/trips/hooks/useTr
 - **觸發**:
   - 點 `+` 或卡片 → BookingFormModal(類型決定欄位:flight 用 origin→destination,hotel 用 check-in/out)
   - 滑左 row → 刪除
-  - 點卡片附件區 → AttachmentPreviewModal(全螢幕看圖 / PDF 走 lazy `PdfPreview`(pdf.js+react-pdf)全平台 app 內 inline 預覽)
+  - 點卡片附件區 → AttachmentPreviewModal(全螢幕看圖 / PDF 走 lazy `PdfPreview`(pdf.js+react-pdf)全平台 app 內 inline 預覽)。pdf.js 的文字對照表(cmaps)與解碼 wasm 由 `vite.config.ts` 的 `pdfjs-data` plugin 放在 `/pdfjs/`(不進 SW precache),設定在 `src/utils/pdfJs.ts`;少了它們,部分中日文 PDF 會讀不到字、JPEG 2000 圖片會空白
 
 ### `/expense` — ExpensePage
 - **CRUD**: `useCreateExpense` / `useUpdateExpense` / `useDeleteExpense`(`features/expense/hooks/useExpenses.ts`)

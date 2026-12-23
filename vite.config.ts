@@ -7,7 +7,7 @@ import { visualizer } from 'rollup-plugin-visualizer'
 import path from 'path'
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 // Inline build-identifying constants at config-load time so they land in
 // the bundle as statically-inlined strings (no runtime JSON import, no
@@ -137,6 +137,28 @@ export default defineConfig({
       },
       }
     })(),
+    // Data files pdf.js fetches on demand (URLs in src/utils/pdfJs.ts): cmaps
+    // for CJK PDFs that don't embed their encoding, wasm for JPEG 2000 /
+    // JBIG2 images. Copied from the package so they always match its version.
+    {
+      name: 'pdfjs-data',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          req.url = req.url?.replace(/^\/pdfjs\//, '/node_modules/pdfjs-dist/')
+          next()
+        })
+      },
+      writeBundle({ dir }) {
+        if (!dir) throw new Error('pdfjs-data: no output directory')
+        for (const data of ['cmaps', 'wasm']) {
+          cpSync(
+            path.resolve(import.meta.dirname, 'node_modules/pdfjs-dist', data),
+            path.join(dir, 'pdfjs', data),
+            { recursive: true },
+          )
+        }
+      },
+    },
     // Bundle visualiser. Off by default; opt-in via `ANALYZE=1 npm run build`
     // so the normal build stays fast and doesn't open browser tabs.
     ...(process.env.ANALYZE
@@ -244,6 +266,7 @@ export default defineConfig({
           '**/vendor-pdfjs-*.js',
           '**/vendor-react-pdf-*.js',
           '**/PdfPreview-*.js',
+          '**/pdfjs/**',
           // Standalone online-first routes stay runtime-cached. The five core
           // tabs and their static dependencies remain in precache so every
           // installed PWA tab opens offline even before its first visit.

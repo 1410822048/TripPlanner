@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   getPdfJs: vi.fn(),
 }))
 
-vi.mock('@/utils/pdfJs', () => ({
+vi.mock('@/utils/pdfJs', async () => ({
+  ...await vi.importActual<typeof import('@/utils/pdfJs')>('@/utils/pdfJs'),
   getPdfJs: mocks.getPdfJs,
 }))
 
@@ -99,6 +100,8 @@ describe('extractBookingPdfText', () => {
     ])
     expect(digest.text).toHaveLength(BOOKING_PDF_LINE_MAX_CHARS)
     expect(taskDestroy).toHaveBeenCalledTimes(1)
+    // Without the CMap files a Chinese / Japanese PDF extracts no text at all.
+    expect(getDocument).toHaveBeenCalledWith(expect.objectContaining({ cMapUrl: '/pdfjs/cmaps/', cMapPacked: true }))
   })
 
   it('normalizes compatibility glyphs, removes overprint copies, and preserves column boundaries', async () => {
