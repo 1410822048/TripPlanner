@@ -166,6 +166,33 @@ describe('ScheduleFormModal location autocomplete', () => {
     }
   })
 
+  test.each([
+    { reason: new Error('provider unavailable'), copy: '無法搜尋地點，請稍後再試' },
+    { reason: Object.assign(new Error('429'), { code: 'DAILY_LIMIT_REACHED' }), copy: '今天的地點搜尋次數已用完，請明天再試，或直接輸入地點名稱' },
+  ])('says why the search failed: $copy', async ({ reason, copy }) => {
+    vi.useFakeTimers()
+    try {
+      requestRouteAutocomplete.mockRejectedValue(reason)
+      render(
+        <ScheduleFormModal
+          tripId="trip-1"
+          editTarget={null}
+          defaultDate="2026-07-20"
+          schedules={[]}
+          defaultCountryCode="JP"
+          isOpen
+          onClose={() => undefined}
+          onSave={() => undefined}
+        />,
+      )
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: '東京' } })
+      await act(async () => { await vi.advanceTimersByTimeAsync(150) })
+      expect(screen.getByText(copy)).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('does not search while an IME composition is in progress, only after it ends', async () => {
     vi.useFakeTimers()
     try {

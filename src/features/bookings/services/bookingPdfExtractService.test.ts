@@ -295,6 +295,14 @@ describe('extractBookingPdfAutofill response contract', () => {
     expect(captureError).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    { body: { error: 'x' }, kind: 'rate-limit' },
+    { body: { error: 'x', code: 'DAILY_LIMIT_REACHED' }, kind: 'daily-limit' },
+  ])('tells a spent day from the per-minute limit ($kind)', async ({ body, kind }) => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status: 429 }))
+    await expect(extractBookingPdfAutofill(pdf(), undefined, 'trip-1')).rejects.toMatchObject({ kind })
+  })
+
   it('rejects a candidate-less response', async () => {
     respondWith({ bookings: [], warnings: [] })
 

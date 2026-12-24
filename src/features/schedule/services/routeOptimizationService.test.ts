@@ -168,6 +168,13 @@ describe('route place search cache', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('passes the refusal code on, so the form can say the day is spent', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response(JSON.stringify({ error: 'x', code: 'DAILY_LIMIT_REACHED' }), { status: 429 })))
+    await expect(requestRouteAutocomplete('trip-1', '長谷站', new AbortController().signal))
+      .rejects.toMatchObject({ code: 'DAILY_LIMIT_REACHED' })
+  })
+
   it('does not cache failures', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response('{}', { status: 503 }))

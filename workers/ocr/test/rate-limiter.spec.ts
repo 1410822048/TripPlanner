@@ -2,6 +2,7 @@
 // composition of the DO ID key (scope:uid) without spinning up a real
 // Durable Object, because the partition logic is purely in
 // checkGlobalRateLimit() -- the DO itself only sees an opaque ID.
+import { env, runInDurableObject } from 'cloudflare:test'
 import { describe, it, expect, vi } from 'vitest'
 import { checkGlobalRateLimit } from '../src/rate-limiter'
 
@@ -51,5 +52,23 @@ describe('checkGlobalRateLimit', () => {
 		const out = await checkGlobalRateLimit(fake.namespace, 'ocr', 'u', 60, 60_000)
 		expect(out.allowed).toBe(false)
 		expect(out.count).toBe(999)
+	})
+})
+
+describe('GlobalRateLimiter over a day (real Durable Object)', () => {
+	it('refuses the call past the cap, per account, and allows it again a day later', async () => {
+		const dayMs = 86_400_000
+		const limiter = env.GLOBAL_LIMITER
+		const call = (uid: string) => checkGlobalRateLimit(limiter, 'ocr-day', uid, 100, dayMs)
+
+		for (let i = 0; i < 100; i++) expect((await call('u')).allowed).toBe(true)
+		expect(await call('u')).toMatchObject({ allowed: false, count: 100 })
+		expect((await call('someone-else')).allowed).toBe(true)
+
+		await runInDurableObject(limiter.get(limiter.idFromName('ocr-day:u')), async (_instance, state) => {
+			const stamps = await state.storage.get<number[]>('timestamps')
+			await state.storage.put('timestamps', stamps!.map(t => t - dayMs))
+		})
+		expect((await call('u')).allowed).toBe(true)
 	})
 })

@@ -113,6 +113,8 @@ describe('ocrExistingExpenseReceipt', () => {
     await expect(ocrExistingExpenseReceipt('t', 'e')).rejects.toMatchObject({ kind: 'forbidden' })
     stubFetch(429, { error: 'x' })
     await expect(ocrExistingExpenseReceipt('t', 'e')).rejects.toMatchObject({ kind: 'rate-limit' })
+    stubFetch(429, { error: 'x', code: 'DAILY_LIMIT_REACHED' })
+    await expect(ocrExistingExpenseReceipt('t', 'e')).rejects.toMatchObject({ kind: 'daily-limit' })
     // 409 = Worker post-OCR revalidation found a mid-OCR change.
     stubFetch(409, { error: 'expense changed during OCR' })
     await expect(ocrExistingExpenseReceipt('t', 'e')).rejects.toMatchObject({ kind: 'stale' })

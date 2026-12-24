@@ -239,7 +239,7 @@ function corsHeaders(env: WorkerEnv, originHeader: string | null): Record<string
 
 /** Keys of WorkerEnv whose binding is a per-PoP RateLimit (the L1 layer). */
 type RateLimiterBinding = {
-  [K in keyof WorkerEnv]: WorkerEnv[K] extends RateLimit ? K : never
+  [K in keyof WorkerEnv]-?: WorkerEnv[K] extends RateLimit ? K : never
 }[keyof WorkerEnv]
 
 /** L1 binding + L2 scope + L2 cap for a class of endpoints. The L1 binding
@@ -257,13 +257,16 @@ interface RateClass {
   limiter:     RateLimiterBinding
   scope:       string
   globalLimit: number
+  /** Per-account cap over a rolling 24 h, for calls to a metered provider:
+   *  the per-minute caps alone still allow tens of thousands a day. */
+  dailyLimit?: number
 }
 
 // Exported for the rate-class golden test (workers/ocr/test/index.spec.ts):
 // it pins every endpoint's (binding, scope, cap) so a future table edit
 // that silently weakens abuse protection fails loudly.
 export const RATE_CLASSES = {
-  ocr:                { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60 },
+  ocr:                { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60, dailyLimit: 100 },
   'trip-cascade':     { limiter: 'TRIP_CASCADE_RATE_LIMITER',   scope: 'trip-cascade',     globalLimit: 2 },
   expense:            { limiter: 'EXPENSE_RATE_LIMITER',        scope: 'expense',          globalLimit: 60 },
   'upload-intent':    { limiter: 'EXPENSE_RATE_LIMITER',        scope: 'upload-intent',    globalLimit: 60 },
@@ -273,7 +276,7 @@ export const RATE_CLASSES = {
   'attachment-upload': { limiter: 'ATTACHMENT_UPLOAD_RATE_LIMITER', scope: 'attachment-upload', globalLimit: 60 },
   'attachment-content': { limiter: 'ATTACHMENT_CONTENT_RATE_LIMITER', scope: 'attachment-content', globalLimit: 900 },
   'attachment-delete': { limiter: 'ATTACHMENT_DELETE_RATE_LIMITER', scope: 'attachment-delete', globalLimit: 120 },
-  'route-search':     { limiter: 'ROUTE_SEARCH_RATE_LIMITER',    scope: 'route-search',     globalLimit: 60 },
+  'route-search':     { limiter: 'ROUTE_SEARCH_RATE_LIMITER',    scope: 'route-search',     globalLimit: 60, dailyLimit: 1000 },
   'route-preview':    { limiter: 'ROUTE_PREVIEW_RATE_LIMITER',   scope: 'route-preview',    globalLimit: 10 },
   'route-write':      { limiter: 'ROUTE_WRITE_RATE_LIMITER',     scope: 'route-write',      globalLimit: 10 },
   membership:         { limiter: 'CASCADE_RATE_LIMITER',        scope: 'cascade',          globalLimit: 10 },
@@ -850,7 +853,7 @@ export default {
     // must not escape as a Cloudflare 1101: that page has no CORS headers,
     // so the browser hides it as a network error, and nothing reaches
     // Sentry. Fail closed with a precommit 503 -- nothing was written yet.
-    const rc = RATE_CLASSES[route.rate]
+    const rc: RateClass = RATE_CLASSES[route.rate]
     const limiterUnavailable = (e: unknown): Response => {
       const err = e instanceof Error ? e : new Error(String(e))
       console.error(`[rate-limit] limiter failed: ${err.message}${trace}`)
@@ -868,10 +871,15 @@ export default {
       return json({ error: 'Rate limit exceeded' }, 429, cors)
     }
     let globalResult: Awaited<ReturnType<typeof checkGlobalRateLimit>>
+    let dailyResult:  typeof globalResult | null
     try {
-      globalResult = await checkGlobalRateLimit(
-        env.GLOBAL_LIMITER, rc.scope, uid, rc.globalLimit, 60_000,
-      )
+      // In parallel, so the daily cap adds no latency.
+      [globalResult, dailyResult] = await Promise.all([
+        checkGlobalRateLimit(env.GLOBAL_LIMITER, rc.scope, uid, rc.globalLimit, 60_000),
+        rc.dailyLimit
+          ? checkGlobalRateLimit(env.GLOBAL_LIMITER, `${rc.scope}-day`, uid, rc.dailyLimit, 86_400_000)
+          : null,
+      ])
     } catch (e) {
       return limiterUnavailable(e)
     }
@@ -881,6 +889,14 @@ export default {
         `count=${globalResult.count} resetMs=${globalResult.resetMs}${trace}`,
       )
       return json({ error: 'Global rate limit exceeded' }, 429, cors)
+    }
+    if (dailyResult && !dailyResult.allowed) {
+      console.warn(
+        `[rate-limit] daily deny uid=${uidTag(uid)} route=${url.pathname} ` +
+        `count=${dailyResult.count} resetMs=${dailyResult.resetMs}${trace}`,
+      )
+      // The code lets the app say "tomorrow" instead of "try again later".
+      return json({ error: 'Daily limit reached', code: 'DAILY_LIMIT_REACHED' }, 429, cors)
     }
 
     // ─── Body parsing ─────────────────────────────────────────────────

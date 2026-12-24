@@ -189,11 +189,13 @@ export default function ScheduleFormModal({
             )
           }
         })
-        .catch(() => {
+        .catch((reason: { code?: string } | null) => {
           if (!controller.signal.aborted) {
             setIsLocationSearching(false)
             setSuggestions([])
-            setAutocompleteError('無法搜尋地點，請稍後再試')
+            setAutocompleteError(reason?.code === 'DAILY_LIMIT_REACHED'
+              ? '今天的地點搜尋次數已用完，請明天再試，或直接輸入地點名稱'
+              : '無法搜尋地點，請稍後再試')
           }
         })
     }, 150)

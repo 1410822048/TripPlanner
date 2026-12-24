@@ -238,7 +238,7 @@ function placeSearchError(prefix: string) {
       case 'signed-out':   return new Error(`${prefix}：請先登入`)
       case 'network':      return new Error(failure.timedOut ? `${prefix}：連線逾時` : `${prefix}：網路錯誤`)
       case 'bad-response': return new Error(`${prefix}：回應格式錯誤`)
-      case 'status':       return new Error(`${prefix} (${failure.status})`)
+      case 'status':       return Object.assign(new Error(`${prefix} (${failure.status})`), { code: failure.code })
     }
   }
 }

@@ -83,6 +83,7 @@ function ocrErrorCopy(e: OcrError): string {
   switch (e.kind) {
     case 'auth':       return '工作階段已過期，請重新登入'
     case 'rate-limit': return '已達讀取次數限制，請稍後再試一次'
+    case 'daily-limit': return '今天的讀取次數已用完，請明天再試，或手動輸入明細'
     case 'parse':      return '無法讀取收據，請在光線充足處重新拍攝'
     case 'network':    return '網路錯誤，請確認連線'
     case 'unavailable': return '讀取服務忙碌中，請稍後再試一次'

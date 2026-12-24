@@ -135,6 +135,7 @@ export function useBookingPdfAutofill(opts: {
       switch (e.kind) {
         case 'auth':        return '請登入後再試一次'
         case 'rate-limit':  return '請稍後再試一次'
+        case 'daily-limit': return '今天的讀取次數已用完，請明天再試，或手動輸入'
         case 'network':
         case 'unavailable': return '無法連線至讀取服務'
         case 'parse':       return e.message || '無法讀取 PDF，請手動輸入'

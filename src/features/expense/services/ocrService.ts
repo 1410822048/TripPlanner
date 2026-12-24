@@ -97,6 +97,7 @@ const OCR_SUPPORTED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'imag
 export type OcrErrorKind =
   | 'auth'
   | 'rate-limit'
+  | 'daily-limit'
   | 'parse'
   | 'network'
   | 'unavailable'
@@ -159,6 +160,7 @@ function commonOcrError(failure: WorkerReadFailure, copy: { timeout: string; fai
     case 'bad-response': return new OcrError(`${copy.failed}: unreadable response`, 'unknown')
     case 'status':
       if (failure.status === 401) return new OcrError('Session expired', 'auth')
+      if (failure.code === 'DAILY_LIMIT_REACHED') return new OcrError('Daily limit reached', 'daily-limit')
       if (failure.status === 429) return new OcrError('Rate limit reached', 'rate-limit')
       if (failure.status === 502 || failure.status === 503 || failure.status === 504) {
         return new OcrError('OCR service is temporarily unavailable', 'unavailable')

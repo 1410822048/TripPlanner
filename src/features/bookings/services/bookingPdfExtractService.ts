@@ -14,6 +14,7 @@ import { extractBookingPdfText } from './bookingPdfText'
 export type BookingPdfExtractErrorKind =
   | 'auth'
   | 'rate-limit'
+  | 'daily-limit'
   | 'parse'
   | 'network'
   | 'unavailable'
@@ -227,6 +228,7 @@ function bookingPdfError(failure: WorkerReadFailure): BookingPdfExtractError {
     case 'status': {
       const { status } = failure
       if (status === 401) return new BookingPdfExtractError('Session expired', 'auth')
+      if (failure.code === 'DAILY_LIMIT_REACHED') return new BookingPdfExtractError('Daily limit reached', 'daily-limit')
       if (status === 429) return new BookingPdfExtractError('Rate limit reached', 'rate-limit')
       // 403/404/410: not an owner/editor of the trip (or it is gone) — the
       // Worker's role gate.

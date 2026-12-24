@@ -22,6 +22,8 @@
 //   - 60 > 30 deliberately: legit user roaming between sessions could
 //     hit two PoPs briefly; the global cap is the cluster ceiling,
 //     not a duplicate of the local one.
+//   - Daily caps (RateClass.dailyLimit) are the same counter with a 24 h
+//     window, in their own instance (`<scope>-day`).
 
 interface RateLimitOutcome {
   allowed: boolean

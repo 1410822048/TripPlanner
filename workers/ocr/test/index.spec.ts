@@ -301,10 +301,10 @@ describe('route descriptor table (rate-limit classification)', () => {
 	// other test exercises the dispatch path's rate classification. Derived
 	// from the pre-refactor limiter/scope/globalLimit ternaries; pinned here
 	// so any future table edit that re-buckets an endpoint fails loudly.
-	const EXPECTED: Record<string, { limiter: string; scope: string; globalLimit: number }> = {
-		'/ocr':                 { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60 },
-		'/booking-pdf-extract': { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60 },
-		'/expense-receipt-ocr': { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60 },
+	const EXPECTED: Record<string, { limiter: string; scope: string; globalLimit: number; dailyLimit?: number }> = {
+		'/ocr':                 { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60, dailyLimit: 100 },
+		'/booking-pdf-extract': { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60, dailyLimit: 100 },
+		'/expense-receipt-ocr': { limiter: 'OCR_RATE_LIMITER',            scope: 'ocr',              globalLimit: 60, dailyLimit: 100 },
 		'/cascade-trip-delete': { limiter: 'TRIP_CASCADE_RATE_LIMITER',   scope: 'trip-cascade',     globalLimit: 2 },
 		'/expense-create':      { limiter: 'EXPENSE_RATE_LIMITER',        scope: 'expense',          globalLimit: 60 },
 		'/expense-update':      { limiter: 'EXPENSE_RATE_LIMITER',        scope: 'expense',          globalLimit: 60 },
@@ -328,8 +328,8 @@ describe('route descriptor table (rate-limit classification)', () => {
 		'/member-leave':        { limiter: 'CASCADE_RATE_LIMITER',        scope: 'cascade',          globalLimit: 10 },
 		'/member-role-update':  { limiter: 'CASCADE_RATE_LIMITER',        scope: 'cascade',          globalLimit: 10 },
 		'/owner-transfer':      { limiter: 'CASCADE_RATE_LIMITER',        scope: 'cascade',          globalLimit: 10 },
-		'/route-autocomplete':  { limiter: 'ROUTE_SEARCH_RATE_LIMITER',  scope: 'route-search',  globalLimit: 60 },
-		'/route-resolve-place': { limiter: 'ROUTE_SEARCH_RATE_LIMITER',  scope: 'route-search',  globalLimit: 60 },
+		'/route-autocomplete':  { limiter: 'ROUTE_SEARCH_RATE_LIMITER',  scope: 'route-search',  globalLimit: 60, dailyLimit: 1000 },
+		'/route-resolve-place': { limiter: 'ROUTE_SEARCH_RATE_LIMITER',  scope: 'route-search',  globalLimit: 60, dailyLimit: 1000 },
 		'/route-preview':       { limiter: 'ROUTE_PREVIEW_RATE_LIMITER', scope: 'route-preview', globalLimit: 10 },
 		'/route-apply':         { limiter: 'ROUTE_WRITE_RATE_LIMITER',   scope: 'route-write',   globalLimit: 10 },
 		'/route-apply-status':  { limiter: 'ROUTE_WRITE_RATE_LIMITER',   scope: 'route-write',   globalLimit: 10 },
@@ -339,10 +339,7 @@ describe('route descriptor table (rate-limit classification)', () => {
 		for (const route of ROUTES) {
 			const rc = RATE_CLASSES[route.rate]
 			expect(rc, `no rate class for ${route.path}`).toBeDefined()
-			expect(
-				{ limiter: rc.limiter, scope: rc.scope, globalLimit: rc.globalLimit },
-				`rate class mismatch for ${route.path}`,
-			).toEqual(EXPECTED[route.path])
+			expect(rc, `rate class mismatch for ${route.path}`).toEqual(EXPECTED[route.path])
 		}
 	})
 

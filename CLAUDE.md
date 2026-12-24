@@ -525,6 +525,7 @@ Demo / not-signed-in 使用者點任何「寫入」action 都會跳 SignInModal�
 - **AI**: 收據 `/ocr`、`/expense-receipt-ocr` 與 Booking PDF extraction 都使用 Alibaba Model Studio 的 Qwen3.7-Flash(`QWEN_BASE_URL` / `QWEN_MODEL`),以嚴格 JSON schema 驗證輸出。唯一的 OCR provider;「再次讀取」也是重跑 Qwen(Claude fallback 已移除)。
 - **Wrangler**: `npx wrangler tail` 看即時 log(找 `[qwen]` 前綴);`npx wrangler deploy` 部署
 - **secrets**: `QWEN_API_KEY`(必填)
+- **每日上限**(每帳號,滾動 24 小時;`RATE_CLASSES[].dailyLimit`):收據與訂單 PDF 讀取合計 100 次、地點搜尋 1000 次。超過回 `429 DAILY_LIMIT_REACHED`,前端請使用者明天再試或手動輸入;讀取失敗也算一次,被拒的不算
 - **本機模擬器模式**(`src/emulator.ts`、`wrangler.emulator.jsonc`、`npm run dev:emulator`):同時設 `FIRESTORE_EMULATOR_HOST` + `FIREBASE_AUTH_EMULATOR_HOST` 才啟用,而且專案 ID 必須是 `demo-`、主機必須是 loopback,否則每個請求都直接失敗。啟用後 Firestore REST 指向模擬器、接受 Auth 模擬器的未簽章 token、管理員憑證用模擬器的 `owner`。正式 `wrangler.jsonc` 不得出現這些變數(`tests/invariants/workerEmulatorConfig.test.ts` 釘住);`wrangler.emulator.jsonc` **永不部署**
 
 ### Firebase
