@@ -624,11 +624,15 @@ for (const r of results) console.log(`  ${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.
 // Console errors are diagnostics here, not assertions: offline Firestore /
 // compatibility fetches are expected to log network errors.
 const networkNoise = problems.filter(p => /ERR_INTERNET_DISCONNECTED/.test(p)).length
-const otherProblems = problems.filter(p => !/ERR_INTERNET_DISCONNECTED/.test(p))
+// Except this one: the build is served with the enforced CSP (public/_headers),
+// so a blocked request means the live site would be missing it too.
+const cspBlocked = problems.filter(p => /Content Security Policy/.test(p))
+const otherProblems = problems.filter(p => !/ERR_INTERNET_DISCONNECTED/.test(p) && !cspBlocked.includes(p))
 if (problems.length) {
   console.log(`\nPage / console errors (informational): ${networkNoise} expected offline ERR_INTERNET_DISCONNECTED`)
   if (otherProblems.length) console.log(`  ${otherProblems.slice(0, 20).join('\n  ')}`)
 }
+if (cspBlocked.length) console.error(`\n✗ blocked by the CSP (public/_headers):\n  ${[...new Set(cspBlocked)].slice(0, 10).join('\n  ')}`)
 console.log(`Screenshots: ${OUT}`)
 
 if (NEGATIVE_CONTROL) {
@@ -642,4 +646,4 @@ if (NEGATIVE_CONTROL) {
     : '\nNegative control FAILED: the test did not detect the missing networkMode \'always\'.')
   process.exit(detected ? 0 : 1)
 }
-process.exit(results.every(r => r.ok) ? 0 : 1)
+process.exit(results.every(r => r.ok) && cspBlocked.length === 0 ? 0 : 1)

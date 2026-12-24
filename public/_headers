@@ -1,8 +1,10 @@
 # Security headers for every static response (Pages Functions such as the
-# /__/auth proxy set their own). CSP ships as REPORT-ONLY first: violations
-# only show up in the browser console, nothing is blocked. After a week of
-# clean real-world use (sign-in popup, PDF preview, map, OCR upload, push),
-# rename the header to `Content-Security-Policy` to enforce it.
+# /__/auth proxy set their own). The CSP is ENFORCED: a new external script,
+# API host or image host must be added below or the browser blocks it.
+# Not obvious from the code: apis.google.com = the Google sign-in helper,
+# 'wasm-unsafe-eval' = pdf.js image decoders, connect-src blob: = PDF preview,
+# cleardot.gif = Firestore checking the network after a failed request.
+# `vite preview` sends the same policy, so `npm run e2e:offline` checks it.
 # X-Frame-Options stays SAMEORIGIN, not DENY: the Firebase Auth helper
 # iframe is served same-origin through the /__/auth proxy.
 /*
@@ -10,7 +12,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://api.mapbox.com; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://tripmate-ocr.tripmate.workers.dev https://api.frankfurter.dev https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://www.google.com/images/cleardot.gif https://api.mapbox.com; font-src 'self' data:; connect-src 'self' blob: https://*.googleapis.com https://tripmate-ocr.tripmate.workers.dev https://api.frankfurter.dev https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'
 
 /sw.js
   Cache-Control: no-cache

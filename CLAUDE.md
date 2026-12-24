@@ -570,6 +570,7 @@ cd workers/ocr && npx wrangler tail        # Worker 即時 log
   - 全 mutation 失敗統一走 `src/services/queryClient.ts` 的 `MutationCache.onError`:讀 `meta: { action }` → Sentry capture + 全域 toast
   - 等待型表單(schedule / planning / 匯率暫定的外幣 expense 與清算)由表單擁有結果(`useAwaitedSave`),每次寫入在 variables 帶 `reportInForm`:表單仍開著時明確失敗顯示在表單 banner、全域不 toast;已關則照常 toast。**沒有 `silent` 這種靜態開關** —— 它會讓等待中被關掉的表單的失敗無人回報
   - 不要靜默 swallow
+- **CSP 已強制執行**(`public/_headers`):新增任何外部來源(API、圖片、字型、iframe)都要同時加進對應的 directive,否則正式站會被瀏覽器擋下。`vite preview` 送出同一份政策,`npm run e2e:offline` 有東西被擋就失敗
 - **PWA**: vite-plugin-pwa,`registerType: 'prompt'` 不自動更新,PwaUpdatePrompt 由使用者觸發
 - **文字可讀性**: 字級至少 11px、對比至少 4.5:1;次要文字用 `text-muted`,不要用 opacity 淡化文字(pending / disabled 狀態除外)
 - **iOS input zoom**: 所有 input 強制 `text-[16px]`(`inputClass` helper),否則 iOS Safari focus 會 zoom

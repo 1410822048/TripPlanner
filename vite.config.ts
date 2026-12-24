@@ -113,6 +113,17 @@ export default defineConfig({
         if (stamped === headers) throw new Error('preload-firebase-chunks: script-src not found in _headers')
         writeFileSync(headersPath, stamped)
       },
+      // Same policy as production, plus the local emulators / Worker, so a
+      // source the policy forgets fails here and not on the live site.
+      configurePreviewServer(server) {
+        const policy = /Content-Security-Policy: (.+)/.exec(readFileSync(path.join(outDir, '_headers'), 'utf8'))?.[1]
+        if (!policy) throw new Error('preload-firebase-chunks: Content-Security-Policy not found in _headers')
+        const local = policy.trim().replace('connect-src', 'connect-src http://127.0.0.1:*')
+        server.middlewares.use((_req, res, next) => {
+          res.setHeader('Content-Security-Policy', local)
+          next()
+        })
+      },
       transformIndexHtml: {
         order: 'post',
         handler(html, ctx) {
