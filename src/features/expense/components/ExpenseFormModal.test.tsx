@@ -122,10 +122,11 @@ function foreignExpenseWithItems(): Expense {
   } as Expense
 }
 
+/** Recorded by 'b', the second member. */
 function renderModal(editTarget: Expense | null, onDelete?: () => void) {
   return render(
     <ExpenseFormModal
-      editTarget={editTarget} defaultDate="2026-06-04" members={members}
+      editTarget={editTarget} defaultDate="2026-06-04" defaultPaidBy="b" members={members}
       isOpen onClose={() => {}} onSave={vi.fn()} onDelete={onDelete}
     />,
   )
@@ -377,6 +378,30 @@ describe('ExpenseFormModal — delete', () => {
   })
 })
 
+describe('ExpenseFormModal — default payer', () => {
+  const payer = () => screen.getAllByRole('button', { name: /^代墊者：/, pressed: true }).map(b => b.getAttribute('aria-label'))
+
+  it('a new expense is paid by whoever records it, not by the first member', () => {
+    renderModal(null)
+    expect(payer()).toEqual(['代墊者：Bob'])
+  })
+
+  it('editing keeps the stored payer', () => {
+    renderModal(foreignExpense())
+    expect(payer()).toEqual(['代墊者：Alice'])
+  })
+
+  it('a signed-out demo visitor starts with the first member', () => {
+    render(
+      <ExpenseFormModal
+        editTarget={null} defaultDate="2026-06-04" defaultPaidBy={undefined} members={members}
+        isOpen onClose={() => {}} onSave={vi.fn()}
+      />,
+    )
+    expect(payer()).toEqual(['代墊者：Alice'])
+  })
+})
+
 // The Worker accepts a departed member as payer only if they are ALREADY
 // the stored payer. Offering any other ghost in this picker would present
 // a choice the save then rejects.
@@ -391,6 +416,7 @@ describe('ExpenseFormModal — payer picker excludes split-only ghosts', () => {
       <ExpenseFormModal
         editTarget={{ ...foreignExpense(), paidBy } as Expense}
         defaultDate="2026-06-04"
+        defaultPaidBy="a"
         members={[members[0]!, ghost('b')]}
         isOpen onClose={() => {}} onSave={vi.fn()}
       />,

@@ -517,6 +517,7 @@ export default function ExpensePage() {
           isOpen
           editTarget={modal.editTarget}
           defaultDate={toLocalDateString(new Date())}
+          defaultPaidBy={uid}
           // Edit mode also lists the departed members THIS expense already
           // references, so a save doesn't silently drop their split and
           // redistribute it. Scoped to the edited doc on purpose: it mirrors

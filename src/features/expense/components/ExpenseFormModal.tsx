@@ -108,6 +108,9 @@ export interface ExpenseFormResult {
 interface Props {
   editTarget:  Expense | null
   defaultDate: string
+  /** Who is recording: a new expense is paid by them unless they change it.
+   *  Undefined for a signed-out demo visitor (falls back to the first member). */
+  defaultPaidBy: string | undefined
   members:     TripMember[]
   isOpen:      boolean
   saveError?:  string | null
@@ -122,6 +125,7 @@ interface Props {
 function initFormState(
   editTarget: Expense | null,
   defaultDate: string,
+  defaultPaidBy: string | undefined,
   members: TripMember[],
 ): FormState {
   // Money draft (amountText / sourceCurrency / adjustments) moved to
@@ -130,18 +134,18 @@ function initFormState(
     title:    editTarget?.title ?? '',
     date:     editTarget?.date ?? defaultDate,
     category: editTarget?.category ?? 'food',
-    paidBy:   editTarget?.paidBy ?? members[0]?.id ?? '',
+    paidBy:   editTarget?.paidBy ?? defaultPaidBy ?? members[0]?.id ?? '',
     note:     editTarget?.note ?? '',
   }
 }
 
 export default function ExpenseFormModal({
-  editTarget, defaultDate, members, isOpen, saveError, onClose, onSave, onDelete,
+  editTarget, defaultDate, defaultPaidBy, members, isOpen, saveError, onClose, onSave, onDelete,
 }: Props) {
   const tripCurrency = useTripCurrency()
   const tripId = useTripId()
   const { state, setField } = useFormReducer<FormState>(
-    () => initFormState(editTarget, defaultDate, members),
+    () => initFormState(editTarget, defaultDate, defaultPaidBy, members),
   )
   const splits = useSplitsState(editTarget, members)
   const [errors,      setErrors]      = useState<Record<string, string>>({})

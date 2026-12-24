@@ -99,7 +99,7 @@ UI gating 走 `useCanWrite` + `useIsTripOwner` hooks(`features/trips/hooks/useTr
 - **特色 4 — 列表日期 fold**: `ExpenseDateGroups` 預設展開最近 2 天(`DEFAULT_EXPANDED_DAYS`);user override 用 `useState<Map<date,bool>>` 記,加新費用造成日期 reorder 時 toggle 選擇不被覆蓋
 - **Optimistic close**: 按存 → modal 立刻收 → list 顯示半透明 row + 旋轉「儲存中…」(overlay pending 偵測)→ server truth 一致時撤下 overlay
 - **觸發**:
-  - 點 `+` → ExpenseFormModal
+  - 點 `+` → ExpenseFormModal（代墊者預設為正在記帳的人）
   - 拍照按鈕 → capture=environment + auto-OCR
   - 上傳按鈕 → 純上傳,手動點「讀取明細」才 OCR
   - 滑左 row → 刪除
