@@ -24,6 +24,9 @@ vi.mock('@/store/accountScope', () => ({
     }))
   },
 }))
+vi.mock('@/features/schedule/services/routeOptimizationService', () => ({
+  clearRoutePlaceSearchCache: () => { h.calls.push('route cache cleared') },
+}))
 
 import { useAuth } from './useAuth'
 
@@ -43,5 +46,7 @@ describe('auth observer account reconcile', () => {
     await flush()
     expect(h.calls).toEqual(['start:B', 'end:B', 'start:A'])
     h.release.get('A')!()
+    // Lazy import: unawaited, it can outlive the test environment and fail the whole run.
+    await vi.waitFor(() => expect(h.calls.at(-1)).toBe('route cache cleared'))
   })
 })
