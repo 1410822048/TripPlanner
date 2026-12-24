@@ -78,7 +78,7 @@
     "@tripmate/settlement-core": "file:./packages/settlement-core",
     "firebase": "^13.5.1",
     "jsqr": "^1.4.0",
-    "lucide-react": "^1.92.0",
+    "lucide-react": "^1.94.0",
     "mapbox-gl": "^3.37.1",
     "pdfjs-dist": "6.5.438",
     "qrcode.react": "^4.2.0",
@@ -86,7 +86,7 @@
     "react-dom": "^19.3.1",
     "react-easy-crop": "^6.2.5",
     "react-pdf": "11.1.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "workbox-core": "^7.4.1",
     "workbox-expiration": "^7.4.1",
     "workbox-precaching": "^7.4.1",
@@ -128,6 +128,6 @@
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.5",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.175.0"
   }
 }
