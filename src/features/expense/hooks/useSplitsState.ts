@@ -7,6 +7,7 @@
 // Kept feature-scoped — the API is too expense-specific to belong in a
 // generic hook (`useFormReducer` covers the simple "set field" case).
 import { useReducer } from 'react'
+import { materializeExpenseSplits } from '@tripmate/expense-materialize'
 import type { Expense, ExpenseSplit } from '@/types'
 import type { TripMember } from '@/features/trips/types'
 import { formatMinorForInput } from '@/utils/money'
@@ -58,9 +59,23 @@ function reducer(state: SplitsState, action: Action): SplitsState {
   }
 }
 
-export interface SplitSeed {
-  currency: string
-  splits:   ExpenseSplit[]
+/** Who owes what in the receipt's own currency: what the split inputs take.
+ *  A foreign expense's stored `splits` are in the trip currency. */
+function sourceSplitRows(e: Expense): ExpenseSplit[] {
+  if (e.sourceSplits) {
+    return e.sourceSplits.map(s => ({ memberId: s.memberId, amountMinor: s.sourceAmountMinor }))
+  }
+  // By-item receipt: the inputs show once its lines are removed.
+  const items = (e.sourceItems ?? []).map(i => ({ ...i, amountMinor: i.sourceAmountMinor }))
+  try {
+    return materializeExpenseSplits({
+      items,
+      adjustments: (e.sourceAdjustments ?? []).map(a => ({ ...a, amountMinor: a.sourceAmountMinor })),
+      members:     items.flatMap(i => i.allocations.map(a => a.memberId)),
+    })
+  } catch {
+    return []  // only a prefill: start with empty inputs
+  }
 }
 
 /**
@@ -69,14 +84,12 @@ export interface SplitSeed {
  * at whether the persisted splits are within ±1 of each other on
  * non-zero entries — typical equal-split rounding error tolerance.
  *
- * Foreign manual-total expenses persist two split domains: canonical
- * trip-currency `splits`, and hidden source-currency `sourceSplits`.
- * Editing must seed from the same currency the input controls parse.
+ * Foreign expenses are stored in two currencies (see sourceSplitRows);
+ * editing must seed from the one the input controls parse.
  */
 function initFromExpense(
   editTarget: Expense | null,
   members:    TripMember[],
-  seed?:      SplitSeed,
 ): SplitsState {
   if (!editTarget) {
     return {
@@ -85,8 +98,8 @@ function initFromExpense(
       custom:   {},
     }
   }
-  const splitCurrency = seed?.currency ?? editTarget.currency
-  const splitRows     = seed?.splits   ?? editTarget.splits
+  const splitCurrency = editTarget.sourceCurrency ?? editTarget.currency
+  const splitRows     = editTarget.sourceCurrency ? sourceSplitRows(editTarget) : editTarget.splits
   // "Equal" only when the stored rows are EXACTLY what splitEqually would
   // produce for those members — a ±1 tolerance used to classify a custom
   // 501/500 split as equal, and re-saving then re-split it (moving a unit
@@ -131,10 +144,9 @@ export interface UseSplitsStateResult {
 export function useSplitsState(
   editTarget: Expense | null,
   members:    TripMember[],
-  seed?:      SplitSeed,
 ): UseSplitsStateResult {
   const [state, dispatch] = useReducer(reducer, undefined,
-    () => initFromExpense(editTarget, members, seed),
+    () => initFromExpense(editTarget, members),
   )
   return {
     state,

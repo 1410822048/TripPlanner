@@ -113,9 +113,7 @@ const MATERIALIZE_ERROR_COPY = {
   NON_MEMBER_ALLOCATION:                  '明細的分攤對象包含非成員',
   DUPLICATE_ITEM_ALLOCATION_MEMBER:       '同一位成員重複出現',
   DUPLICATE_ITEM_ID:                      '明細 ID 重複',
-  // Also hit when a tiny foreign-currency adjustment rounds to 0 after FX
-  // conversion (e.g. ¥1 discount on a USD trip) — say so explicitly.
-  ADJUSTMENT_NOT_POSITIVE_INTEGER:        '請確認折扣或調整金額（外幣金額換算後若不足最小單位也會出現此提示）',
+  ADJUSTMENT_NOT_POSITIVE_INTEGER:        '請確認折扣或調整金額',
   ADJUSTMENT_UNKNOWN_KIND:                '請確認折扣或調整類型',
   UNKNOWN_SCOPE:                          '請確認折扣或調整範圍',
   ITEM_SCOPE_NO_TARGET:                   '請選擇目標明細',
@@ -124,7 +122,9 @@ const MATERIALIZE_ERROR_COPY = {
   OVER_DISCOUNT_ITEM:                     '折扣超過項目金額',
   OVER_DISCOUNT_EXPENSE:                  '折扣總額超過明細總額',
   EXPENSE_SCOPE_NO_WEIGHT:                '沒有可套用折扣的項目',
-  SOURCE_AMOUNT_NOT_POSITIVE_INTEGER:     '請確認外幣總金額',
+  // The form already requires a positive amount: what gets here is a bill
+  // that converts to 0 (¥2 on a TWD trip).
+  SOURCE_AMOUNT_NOT_POSITIVE_INTEGER:     '外幣總金額太小，換算後不足最小單位',
   SOURCE_ITEM_NOT_POSITIVE_INTEGER:       '請確認外幣明細金額',
   SOURCE_ADJUSTMENT_NOT_POSITIVE_INTEGER: '請確認外幣折扣或調整金額',
   SOURCE_SUM_MISMATCH:                    '外幣明細總額與帳單總額不一致',

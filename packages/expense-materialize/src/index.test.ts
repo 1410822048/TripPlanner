@@ -930,16 +930,18 @@ describe('convertAndMaterializeFromSource — fx-core error propagation', () => 
 
 describe('convertAndMaterializeFromSource — materializer error propagation', () => {
   it('items rounding to zero in trip currency surfaces ITEM_NOT_POSITIVE_INTEGER', () => {
-    // Pathological rate forces per-line + total to round to 0 minor in
-    // trip currency. Source-domain checks pass; the materializer is the
-    // final gate and rejects zero-amount items. Worker maps this error
-    // to ExpenseValidationError so the operator sees one error class.
+    // Three ¥1 items @ 0.4: each rounds to 0 while the total rounds to 1.
+    // Source-domain checks pass; the zero-amount items are still refused.
+    // Worker maps this error to ExpenseValidationError so the operator
+    // sees one error class.
     expectThrows(() => convertAndMaterializeFromSource(sourceInput({
-      sourceItems: [
-        { id: 'i1', amountMinor: 1, allocations: [{ memberId: 'alice', shares: 1 }] },
-      ],
-      sourceAmountMinor: 1,
-      rateDecimal:       '0.00001',
+      sourceItems: ['i1', 'i2', 'i3'].map(id => (
+        { id, amountMinor: 1, allocations: [{ memberId: 'alice', shares: 1 }] }
+      )),
+      sourceAmountMinor:    3,
+      rateDecimal:          '0.4',
+      sourceFractionDigits: 0,
+      targetFractionDigits: 0,
     })), 'ITEM_NOT_POSITIVE_INTEGER')
   })
 })
@@ -1001,6 +1003,17 @@ describe('convertSourceSplitsToTarget', () => {
       { memberId: 'alice', amountMinor: 1 },
       { memberId: 'bob',   amountMinor: 0 },
     ])
+  })
+
+  it('refuses a bill that converts to zero', () => {
+    // ¥2 on a TWD trip: stored as 0 it could never be edited again.
+    expectThrows(() => convertSourceSplitsToTarget({
+      sourceSplits:         [{ memberId: 'alice', amountMinor: 2 }],
+      sourceAmountMinor:    2,
+      rateDecimal:          '0.2',
+      sourceFractionDigits: 0,
+      targetFractionDigits: 0,
+    }), 'SOURCE_AMOUNT_NOT_POSITIVE_INTEGER')
   })
 
   it('never produces a negative split when many small shares each round up', () => {
@@ -1191,12 +1204,43 @@ describe('convertSourceLinesToTarget — residual spread across lines', () => {
     expect(result.items.map(i => i.amountMinor)).toEqual([489, 1])
   })
 
+  it.each([
+    // ¥300 bento on a TWD trip @ 0.2: the adjustment alone would convert to 0.
+    { kind: 'TAX' as const,      yen: 2, total: 302, trip: { amount: 60, item: 59 } },
+    { kind: 'DISCOUNT' as const, yen: 1, total: 299, trip: { amount: 60, item: 61 } },
+  ])('keeps a ¥$yen $kind line at 1 instead of refusing the receipt', ({ kind, yen, total, trip }) => {
+    const result = convertAndMaterializeFromSource(sourceInput({
+      sourceItems:          [{ id: 'bento', amountMinor: 300, allocations: [{ memberId: 'alice', shares: 1 }] }],
+      sourceAdjustments:    [{ id: 'a', kind, scope: 'EXPENSE', amountMinor: yen }],
+      sourceAmountMinor:    total,
+      rateDecimal:          '0.2',
+      sourceFractionDigits: 0,
+      targetFractionDigits: 0,
+    }))
+    expect(result.adjustments[0]!.amountMinor).toBe(1)
+    expect(result.items[0]!.amountMinor).toBe(trip.item)
+    expect(result.amountMinor).toBe(trip.amount)
+    expect(result.splits).toEqual([{ memberId: 'alice', amountMinor: trip.amount }])
+  })
+
   it('refuses a total too small to give every line a positive amount', () => {
     // 10 × ¥1 @ 0.0068 → 7¢ total: ten positive integers cannot sum to 7.
     expectThrows(
       () => convertSourceLinesToTarget({ ...yen(Array(10).fill(1)), sourceAdjustments: [], rateDecimal: '0.0068' }),
       'ITEM_NOT_POSITIVE_INTEGER',
     )
+  })
+
+  it('refuses a receipt whose total converts to zero', () => {
+    // ¥3 − ¥1 on a TWD trip @ 0.2: 1 − 1 = 0, a bill nobody could edit again.
+    expectThrows(() => convertSourceLinesToTarget({
+      sourceItems:          [{ id: 'i', amountMinor: 3 }],
+      sourceAdjustments:    [{ id: 'd', kind: 'DISCOUNT', scope: 'EXPENSE', amountMinor: 1 }],
+      sourceAmountMinor:    2,
+      rateDecimal:          '0.2',
+      sourceFractionDigits: 0,
+      targetFractionDigits: 0,
+    }), 'SOURCE_AMOUNT_NOT_POSITIVE_INTEGER')
   })
 
   it('refuses a receipt over-discounted in source currency instead of shifting it to another line', () => {

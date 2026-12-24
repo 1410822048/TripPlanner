@@ -41,6 +41,21 @@ describe('useSplitsState edit seeding', () => {
     expect([...result.current.state.included]).toEqual(['a', 'b', 'c'])
   })
 
+  it('prefills a foreign by-item expense in the receipt currency, not the trip currency', () => {
+    // ¥1,050 receipt on a TWD trip: a had ¥600 and b ¥450, minus a ¥105 coupon.
+    const line = (id: string, sourceAmountMinor: number, memberId: string) =>
+      ({ id, name: id, sourceAmountMinor, allocations: [{ memberId, shares: 1 }] })
+    const expense = {
+      ...expenseWith([['a', 108], ['b', 81]]),
+      currency: 'TWD', sourceCurrency: 'JPY', sourceAmountMinor: 945,
+      sourceItems: [line('i1', 600, 'a'), line('i2', 450, 'b')],
+      sourceAdjustments: [{ id: 'd', label: 'coupon', kind: 'COUPON', scope: 'EXPENSE', sourceAmountMinor: 105 }],
+    } as unknown as Expense
+    const { result } = renderHook(() => useSplitsState(expense, members))
+    expect(result.current.state.mode).toBe('custom')
+    expect(result.current.state.custom).toEqual({ a: '540', b: '405' })
+  })
+
   it('ignores excluded zero rows when the rest is an equal split', () => {
     const { result } = renderHook(() => useSplitsState(expenseWith([['a', 500], ['b', 500], ['c', 0]]), members))
     expect(result.current.state.mode).toBe('equal')

@@ -32,7 +32,7 @@
 //   in practice. UI may gain an explicit signed `direction` field in a
 //   later phase if that default is wrong often enough.
 
-import { convertMinorHalfEven } from '@tripmate/fx-core'
+import { convertMinorHalfEven, type ConvertMinorInput } from '@tripmate/fx-core'
 
 // ─── Public types ─────────────────────────────────────────────────
 
@@ -701,13 +701,26 @@ export interface ConvertAndMaterializeFromSourceResult {
    *  reconciles against the authoritative converted total. */
   items:       MaterializeItem[]
   /** Trip-currency adjustments. Each amountMinor is independently
-   *  converted; no residual is applied here (residual lands on items
+   *  converted (never below 1); no residual is applied here (it lands on items
    *  by design — discounts/tips drift ±1 minor across thousands of
    *  expenses biases line-item display worse than absorbing on items). */
   adjustments: MaterializeAdjustment[]
   /** Per-member splits derived from the trip-currency items+adjustments
    *  via `materializeExpenseSplits`. Σ splits === amountMinor. */
   splits:      MaterializeSplit[]
+}
+
+/** Receipt total in trip currency. One that rounds to 0 (¥2 on a TWD trip)
+ *  is refused: stored as 0, the expense could never be edited again. */
+function convertTotal(input: ConvertMinorInput): number {
+  const minor = convertMinorHalfEven(input)
+  if (minor <= 0) {
+    throw new MaterializeError(
+      'SOURCE_AMOUNT_NOT_POSITIVE_INTEGER',
+      `source total ${input.sourceMinor} converts to ${minor}`,
+    )
+  }
+  return minor
 }
 
 /**
@@ -722,7 +735,7 @@ export interface ConvertAndMaterializeFromSourceResult {
  *      Σ items + signed Σ adjustments === sourceAmountMinor).
  *   2. Convert sourceAmountMinor → tripAmountMinor (authoritative).
  *   3. Convert each item.amountMinor + adjustment.amountMinor
- *      independently via `convertMinorHalfEven`.
+ *      independently via `convertMinorHalfEven` (an adjustment is at least 1).
  *   4. Compute signedAdjustmentSumTrip = Σ sign(kind) × tripAdjMinor.
  *   5. expectedItemSum = tripAmountMinor - signedAdjustmentSumTrip;
  *      lift lines below their floor, then spread the residual ±1 per line
@@ -812,7 +825,7 @@ export function convertSourceLinesToTarget(
   }
 
   // Step 2: authoritative total conversion.
-  const tripAmountMinor = convertMinorHalfEven({
+  const tripAmountMinor = convertTotal({
     sourceMinor: sourceAmountMinor,
     rateDecimal,
     sourceFractionDigits,
@@ -828,12 +841,14 @@ export function convertSourceLinesToTarget(
     sourceFractionDigits,
     targetFractionDigits,
   }))
-  const tripAdjMinor = sourceAdjustments.map(adj => convertMinorHalfEven({
+  // At least 1: a ¥1–2 discount / tax line rounds to 0 on a TWD trip, and an
+  // adjustment of 0 can't be stored. The items absorb the unit in step 5.
+  const tripAdjMinor = sourceAdjustments.map(adj => Math.max(1, convertMinorHalfEven({
     sourceMinor: adj.amountMinor,
     rateDecimal,
     sourceFractionDigits,
     targetFractionDigits,
-  }))
+  })))
 
   // Step 4: signed sum of adjustments in trip currency. Sign is purely
   // a function of `kind`, not of the converted minor value.
@@ -999,7 +1014,7 @@ export function convertSourceSplitsToTarget(
     )
   }
 
-  const tripAmountMinor = convertMinorHalfEven({
+  const tripAmountMinor = convertTotal({
     sourceMinor: sourceAmountMinor,
     rateDecimal,
     sourceFractionDigits,

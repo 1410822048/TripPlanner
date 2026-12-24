@@ -143,16 +143,7 @@ export default function ExpenseFormModal({
   const { state, setField } = useFormReducer<FormState>(
     () => initFormState(editTarget, defaultDate, members),
   )
-  const splitSeed = editTarget?.sourceSplits !== undefined && editTarget.sourceCurrency
-    ? {
-        currency: editTarget.sourceCurrency,
-        splits:   editTarget.sourceSplits.map(split => ({
-          memberId:    split.memberId,
-          amountMinor: split.sourceAmountMinor,
-        })),
-      }
-    : undefined
-  const splits = useSplitsState(editTarget, members, splitSeed)
+  const splits = useSplitsState(editTarget, members)
   const [errors,      setErrors]      = useState<Record<string, string>>({})
   const [previewOpen, setPreviewOpen] = useState(false)
 
