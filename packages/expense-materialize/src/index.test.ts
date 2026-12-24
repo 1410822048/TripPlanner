@@ -97,16 +97,23 @@ describe('materializeExpenseSplits — item-only splits (Phase B baseline)', () 
     ])
   })
 
-  it('distributes remainder to the first allocations deterministically', () => {
+  const everyone = ['alice', 'bob', 'carol'].map(memberId => ({ memberId, shares: 1 }))
+
+  it.each([
+    [100, [34, 33, 33]],
+    [103, [34, 35, 34]],
+    [106, [35, 35, 36]],
+  ])('the amount decides who takes the leftover unit of %i', (amountMinor, expected) => {
+    const out = materializeExpenseSplits(input({ items: [{ id: 'i1', amountMinor, allocations: everyone }] }))
+    expect(out.map(s => s.amountMinor)).toEqual(expected)
+  })
+
+  it('gives each line\'s leftover to whoever is furthest behind on the receipt', () => {
     const out = materializeExpenseSplits(input({
-      items: [{ id: 'i1', amountMinor: 100, allocations: [{ memberId: 'alice', shares: 1 }, { memberId: 'bob', shares: 1 }, { memberId: 'carol', shares: 1 }] }],
+      items: Array.from({ length: 10 }, (_, i) => ({ id: `i${i}`, amountMinor: 100, allocations: everyone })),
     }))
-    // 100 / 3 = 34 + 33 + 33
-    expect(out).toEqual([
-      { memberId: 'alice', amountMinor: 34 },
-      { memberId: 'bob',   amountMinor: 33 },
-      { memberId: 'carol', amountMinor: 33 },
-    ])
+    // 1000 / 3 each. Rounding every line on its own gave [340, 330, 330].
+    expect(out.map(s => s.amountMinor)).toEqual([334, 333, 333])
   })
 
   it('aggregates across multiple items', () => {

@@ -65,6 +65,7 @@ export default function ExpenseReadonlyModal({
 }: Props) {
   const CategoryIcon = CATEGORY_ICON[expense.category]
   const memberById = new Map(members.map(member => [member.id, member]))
+  const memberIds = members.map(member => member.id)
   const itemById = new Map((expense.items ?? []).map(item => [item.id, item]))
   const payer = memberById.get(expense.paidBy)
   const receipt = expense.receipt
@@ -130,6 +131,8 @@ export default function ExpenseReadonlyModal({
         <div className="rounded-input border border-border bg-surface overflow-hidden divide-y divide-border">
           {expense.splits
             .filter(split => split.amountMinor > 0)
+            // 存檔順序是零頭輪到誰(leftoverOrder),每筆不同;列出時固定照成員順序。
+            .sort((a, b) => memberIds.indexOf(a.memberId) - memberIds.indexOf(b.memberId))
             .map(split => {
               const member = memberById.get(split.memberId)
               return (

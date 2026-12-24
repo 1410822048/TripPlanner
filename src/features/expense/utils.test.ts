@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  leftoverOrder,
   moneyErrorMessage,
   normalizeMoneyTextForCurrency,
   parsePositiveMoneyToMinorResult,
@@ -72,6 +73,29 @@ describe('splitEqually', () => {
     const r = splitEqually(-7, ['a', 'b'])
     expect(r.map(s => s.amountMinor)).toEqual([-4, -3])
     expect(r.reduce((s, x) => s + x.amountMinor, 0)).toBe(-7)
+  })
+})
+
+describe('leftoverOrder', () => {
+  const ids = ['a', 'b', 'c']
+  const splitsOf = (rows: Record<string, number>) =>
+    Object.entries(rows).map(([memberId, amountMinor]) => ({ memberId, amountMinor }))
+
+  it('takes turns, also when every bill is the same amount', () => {
+    const trip: Expense[] = []
+    for (let i = 0; i < 6; i++) trip.push(mkExpense(splitEqually(100, leftoverOrder(ids, trip, null))))
+    expect(trip.map(e => e.splits.find(s => s.amountMinor === 34)!.memberId)).toEqual(['a', 'b', 'c', 'a', 'b', 'c'])
+  })
+
+  it('looks at equal splits only: typed amounts have no leftover', () => {
+    expect(leftoverOrder(ids, [mkExpense(splitsOf({ a: 300, b: 100 }))], null)).toEqual(ids)
+  })
+
+  it('keeps the saved order when editing, also after someone left', () => {
+    // c took the extra unit; b then left, so the form lists them last.
+    const saved = mkExpense(splitsOf({ c: 34, a: 33, b: 33 }))
+    const order = leftoverOrder(['a', 'c', 'b'], [mkExpense(splitsOf({ c: 34, a: 33, b: 33 }))], saved)
+    expect(splitEqually(100, order)).toEqual(saved.splits)
   })
 })
 

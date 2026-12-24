@@ -127,7 +127,7 @@ function renderModal(editTarget: Expense | null, onDelete?: () => void) {
   return render(
     <ExpenseFormModal
       editTarget={editTarget} defaultDate="2026-06-04" defaultPaidBy="b" members={members}
-      isOpen onClose={() => {}} onSave={vi.fn()} onDelete={onDelete}
+      splitOrder={['b', 'a']} isOpen onClose={() => {}} onSave={vi.fn()} onDelete={onDelete}
     />,
   )
 }
@@ -395,11 +395,19 @@ describe('ExpenseFormModal — default payer', () => {
     render(
       <ExpenseFormModal
         editTarget={null} defaultDate="2026-06-04" defaultPaidBy={undefined} members={members}
-        isOpen onClose={() => {}} onSave={vi.fn()}
+        splitOrder={['a', 'b']} isOpen onClose={() => {}} onSave={vi.fn()}
       />,
     )
     expect(payer()).toEqual(['代墊者：Alice'])
   })
+})
+
+it('shows the leftover unit on whoever is first in splitOrder, without re-ordering the list', () => {
+  renderModal({
+    ...foreignExpense(), amountMinor: 101, sourceCurrency: undefined, sourceAmountMinor: undefined,
+    splits: [{ memberId: 'b', amountMinor: 51 }, { memberId: 'a', amountMinor: 50 }],
+  } as Expense)
+  expect(screen.getAllByRole('checkbox').map(box => box.closest('label')!.textContent)).toEqual(['Alice¥50', 'Bob¥51'])
 })
 
 // The Worker accepts a departed member as payer only if they are ALREADY
@@ -418,7 +426,7 @@ describe('ExpenseFormModal — payer picker excludes split-only ghosts', () => {
         defaultDate="2026-06-04"
         defaultPaidBy="a"
         members={[members[0]!, ghost('b')]}
-        isOpen onClose={() => {}} onSave={vi.fn()}
+        splitOrder={['a', 'b']} isOpen onClose={() => {}} onSave={vi.fn()}
       />,
     )
   }

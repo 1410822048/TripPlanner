@@ -51,6 +51,11 @@ function expectErr(r: ReturnType<typeof buildExpenseFormResult>) {
 }
 
 describe('buildExpenseFormResult — trip currency manual', () => {
+  it('stores the rows in memberIds order: the first one takes the leftover unit', () => {
+    const input = expectOk(buildExpenseFormResult(baseInput({ amountText: '101', memberIds: ['b', 'a'] })))
+    expect(input.splits).toEqual([{ memberId: 'b', amountMinor: 51 }, { memberId: 'a', amountMinor: 50 }])
+  })
+
   it('equal split among included members', () => {
     const input = expectOk(buildExpenseFormResult(baseInput()))
     expect(input.mode).toBe('TRIP_CURRENCY')

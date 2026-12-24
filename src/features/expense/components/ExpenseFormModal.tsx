@@ -112,6 +112,8 @@ interface Props {
    *  Undefined for a signed-out demo visitor (falls back to the first member). */
   defaultPaidBy: string | undefined
   members:     TripMember[]
+  /** `members`' ids in the order they take a leftover unit (leftoverOrder). */
+  splitOrder:  string[]
   isOpen:      boolean
   saveError?:  string | null
   onClose:     () => void
@@ -140,7 +142,7 @@ function initFormState(
 }
 
 export default function ExpenseFormModal({
-  editTarget, defaultDate, defaultPaidBy, members, isOpen, saveError, onClose, onSave, onDelete,
+  editTarget, defaultDate, defaultPaidBy, members, splitOrder, isOpen, saveError, onClose, onSave, onDelete,
 }: Props) {
   const tripCurrency = useTripCurrency()
   const tripId = useTripId()
@@ -385,7 +387,7 @@ export default function ExpenseFormModal({
   // makes switching to a live member and back within one edit work,
   // because the server is comparing against the stored value too.
   const payerCandidates = members.filter(m => !m.isGhost || m.id === editTarget?.paidBy)
-  const includedArr = members.map(m => m.id).filter(id => splits.state.included.has(id))
+  const includedArr = splitOrder.filter(id => splits.state.included.has(id))
   const equalSplits: Record<string, number> = Object.fromEntries(
     splitEqually(amountMinor, includedArr).map(s => [s.memberId, s.amountMinor]),
   )
@@ -443,7 +445,7 @@ export default function ExpenseFormModal({
       includedIds:   [...splits.state.included],
       customAmounts: splits.state.custom,
       tripCurrency,
-      memberIds:     members.map(m => m.id),
+      memberIds:     splitOrder,
       fx: {
         rateDecimal:    fxPreview.rateDecimal,
         disabledReason: fxPreview.disabledReason,

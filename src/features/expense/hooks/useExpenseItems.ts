@@ -62,10 +62,11 @@ function orderAllocations<T extends ExpenseItem['allocations'][number]>(
   )
 }
 
-function seedFormItems(initial: ExpenseItem[], currency: string, memberIds: string[]): FormItem[] {
+/** Allocations keep their saved order: it decides who takes a leftover unit,
+ *  so sorting here would move one on an unchanged save. */
+function seedFormItems(initial: ExpenseItem[], currency: string): FormItem[] {
   return initial.map(it => ({
     ...it,
-    allocations: orderAllocations(it.allocations, memberIds),
     amountText: formatMinorForInput(it.amountMinor, currency),
   }))
 }
@@ -75,7 +76,7 @@ export function useExpenseItems(
   currency: string,
   memberIds: string[] = [],
 ): UseExpenseItemsResult {
-  const [items, setItems] = useState<FormItem[]>(() => seedFormItems(initial, currency, memberIds))
+  const [items, setItems] = useState<FormItem[]>(() => seedFormItems(initial, currency))
 
   // No useCallback / useMemo — React Compiler auto-memoises this hook's
   // returned values and functions. reduce() over 4-20 items is trivial

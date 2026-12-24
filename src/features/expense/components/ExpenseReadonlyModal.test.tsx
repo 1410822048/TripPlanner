@@ -53,6 +53,15 @@ describe('ExpenseReadonlyModal', () => {
     expect(screen.queryByRole('button', { name: /儲存|記錄|變更|新增/ })).toBeNull()
   })
 
+  it('lists the shares in member order, whoever the leftover unit went to', () => {
+    render(<ExpenseReadonlyModal isOpen members={members} currency="JPY" onClose={() => {}} expense={expense({
+      amountMinor: 5001, splits: [{ memberId: 'b', amountMinor: 2501 }, { memberId: 'a', amountMinor: 2500 }],
+    })} />)
+    const shares = [formatMinorAmount(2500, 'JPY'), formatMinorAmount(2501, 'JPY')]
+    expect(screen.getAllByText(text => shares.includes(text)).map(e => e.parentElement!.textContent))
+      .toEqual([`AAlice${shares[0]}`, `BBob${shares[1]}`])
+  })
+
   it('shows the foreign source amount when sourceCurrency differs from trip currency', () => {
     render(
       <ExpenseReadonlyModal

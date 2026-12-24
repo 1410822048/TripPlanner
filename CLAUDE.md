@@ -95,6 +95,7 @@ UI gating 走 `useCanWrite` + `useIsTripOwner` hooks(`features/trips/hooks/useTr
 - **CRUD**: `useCreateExpense` / `useUpdateExpense` / `useDeleteExpense`(`features/expense/hooks/useExpenses.ts`)
 - **特色 1 — OCR**: 拍照 → 自動觸發 `useOcrFlow` → Cloudflare Worker → OCR provider 解析收據 → 填入 items[] + 標題 + 金額
 - **特色 2 — Items 模式**: items.length > 0 時,平均分攤 / 自訂 split 收起,改用 chip-per-row 多選分擔者,splits 反算
+- **除不盡的零頭**: 平均分攤輪流,給這趟旅程到目前為止多付最少的人(`leftoverOrder`);分攤列就以這個順序存檔(外幣由 Worker 照列的順序分),編輯時沿用,所以重新儲存不會換人;畫面列人名一律照成員順序,不照分攤列。逐項模式給「這張收據到目前為止少付最多」的人(`materializeExpenseSplitContributions` 的 `behind`),這條規則改了要提高 Schema Epoch,否則舊 bundle 的預覽會被 Worker 以 `SPLIT_PREVIEW_DRIFT` 拒絕。不可改回固定從第一位開始:同一個人會每一筆都多付
 - **特色 3 — Settlement (debt-edge model)**: 演算法在 `services/settlement.ts`,**pairwise gross → applied(cap)→ remaining → normalize → net** 五步純函式。核心不變式: **settlement 只能 reduce 既存 debt,不能 create 反向 debt** — 刪 expense 後不會冒出反方向應付款,超出天然債務的部分變 `orphan` 顯式 surface。`paid` / `owed` 顯示**只看 expenses**(不被 settlement 污染);`net` 來自 normalize 後的剩餘 debt。付款建議是**簡化後的 route**(跨人轉帳「A → C 經 B」/ 循環抵銷),由收款人(抵銷則參與者)記錄,另有「記錄收款」。一份文件一列紀錄,撤銷一律整筆。詳見「複雜流程詳解 / Settlement debt-edge model」與「Routed settlement」
 - **特色 4 — 列表日期 fold**: `ExpenseDateGroups` 預設展開最近 2 天(`DEFAULT_EXPANDED_DAYS`);user override 用 `useState<Map<date,bool>>` 記,加新費用造成日期 reorder 時 toggle 選擇不被覆蓋
 - **Optimistic close**: 按存 → modal 立刻收 → list 顯示半透明 row + 旋轉「儲存中…」(overlay pending 偵測)→ server truth 一致時撤下 overlay

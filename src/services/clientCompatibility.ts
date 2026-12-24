@@ -30,8 +30,10 @@
  *  Rules now refuse the client `updateDoc({ deletedAt })` an epoch-6 bundle sends.
  *  Epoch 8: /expense-update requires `expectedUpdatedAtMillis` (version CAS)
  *  and Rules refuse client-side booking / wish attachment detach (now Worker
- *  `clearAttachments` / `clearImage`); an epoch-7 bundle sends both old shapes. */
-export const CLIENT_SCHEMA_EPOCH = 8 as const
+ *  `clearAttachments` / `clearImage`); an epoch-7 bundle sends both old shapes.
+ *  Epoch 9: a by-item expense hands its leftover units to whoever is furthest
+ *  behind; the Worker refuses an epoch-8 preview as SPLIT_PREVIEW_DRIFT. */
+export const CLIENT_SCHEMA_EPOCH = 9 as const
 export const CLIENT_COMPATIBILITY_STORAGE_KEY = 'tripmate:client-compatibility:v1'
 
 const MANIFEST_URL = '/compatibility.json'

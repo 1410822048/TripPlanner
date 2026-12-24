@@ -8,7 +8,7 @@ import { useOverlayPendingRowIds } from '@/hooks/listOverlay'
 import { canonicalRouteLegs, routeParticipants } from '@tripmate/settlement-core'
 import { useSettlements, useCreateSettlementRoute, useDeleteSettlement, settlementOverlay } from '../hooks/useSettlements'
 import { settlementKeys } from '../services/settlementService'
-import { computeBalancesFull, expandWithGhosts, orderMembersLikeExpense } from '../services/settlement'
+import { computeBalancesFull, expandWithGhosts } from '../services/settlement'
 import { pendingRouteLocks } from '../services/settlementRoutes'
 import { EXPENSE_LIST_LIMIT } from '../services/expenseService'
 import { SETTLEMENT_LIST_LIMIT } from '../services/settlementService'
@@ -16,6 +16,7 @@ import { useMembers } from '@/features/members/hooks/useMembers'
 import { membersToTripMembers } from '@/features/members/utils'
 import { useFeatureListPage } from '@/hooks/useFeatureListPage'
 import { useSwipeOpen } from '@/hooks/useSwipeOpen'
+import { leftoverOrder } from '../utils'
 import { MOCK_EXPENSES } from '../mocks'
 import { toast } from '@/shared/toast'
 import { toLocalDateString } from '@/utils/dates'
@@ -163,6 +164,14 @@ export default function ExpensePage() {
   }
   const editingExpenseId = modal.editTarget?.id ?? null
   const expenseById = new Map(expenses.map(e => [e.id, e]))
+  // Edit mode also lists the departed members THIS expense already
+  // references, so a save doesn't silently drop their split and
+  // redistribute it. Scoped to the edited doc on purpose: it mirrors
+  // the Worker's grandfather rule, which only tolerates refs the doc
+  // already carries. Create mode stays roster-pure.
+  const formMembers = modal.editTarget
+    ? expandWithGhosts(members, [modal.editTarget], [], formerMemberNames)
+    : members
   // 只在該 expense 仍存在於 active 列表(能真的渲染 readonly detail)時才
   // downgrade。否則(編輯途中被 owner soft-delete,但仍被 settlement lineage
   // 鎖定 → 留在 lockedExpenseIds)redirect 會指向 expenseById 查不到的 id,
@@ -518,14 +527,8 @@ export default function ExpensePage() {
           editTarget={modal.editTarget}
           defaultDate={toLocalDateString(new Date())}
           defaultPaidBy={uid}
-          // Edit mode also lists the departed members THIS expense already
-          // references, so a save doesn't silently drop their split and
-          // redistribute it. Scoped to the edited doc on purpose: it mirrors
-          // the Worker's grandfather rule, which only tolerates refs the doc
-          // already carries. Create mode stays roster-pure.
-          members={modal.editTarget
-            ? orderMembersLikeExpense(expandWithGhosts(members, [modal.editTarget], [], formerMemberNames), modal.editTarget)
-            : members}
+          members={formMembers}
+          splitOrder={leftoverOrder(formMembers.map(m => m.id), expenses, modal.editTarget)}
           saveError={modal.saveError}
           onClose={modal.close}
           onSave={handleSave}

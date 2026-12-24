@@ -100,7 +100,26 @@ export function normalizeMoneyTextForCurrency(text: string, currency: string): s
 }
 
 /**
- * 平均分攤 — 餘數逐一分給前面的成員,保證 sum === totalMinor。
+ * 除不盡時輪到誰:排在前面的人先各多付 1(見 splitEqually)。
+ *   - 新費用:這趟旅程的平均分攤到目前為止多付最少的人先。固定從第一位
+ *     開始的話,同一個人會每一筆都多付。
+ *   - 編輯:照存檔時的順序,金額沒改就不會換人(有人退出之後也一樣)。
+ * 分攤列以這個順序存檔,Worker 換算外幣時的零頭也照它分。
+ */
+export function leftoverOrder(memberIds: string[], expenses: Expense[], editTarget: Expense | null): string[] {
+  if (editTarget) return [...new Set([...editTarget.splits.map(s => s.memberId), ...memberIds])]
+  const over = new Map<string, number>()
+  for (const { amountMinor, splits } of expenses) {
+    const exact = amountMinor / splits.length
+    // 差到 1 以上的是自訂金額或逐項分攤,不是平均分攤的零頭。
+    if (splits.some(s => Math.abs(s.amountMinor - exact) >= 1)) continue
+    for (const s of splits) over.set(s.memberId, (over.get(s.memberId) ?? 0) + s.amountMinor - exact)
+  }
+  return [...memberIds].sort((a, b) => (over.get(a) ?? 0) - (over.get(b) ?? 0))
+}
+
+/**
+ * 平均分攤 — 餘數逐一分給前面的成員(誰排前面見 leftoverOrder),保證 sum === totalMinor。
  * 回傳符合 Firestore schema 的 ExpenseSplit[]。
  *
  * 支援正、負、零 totalMinor:

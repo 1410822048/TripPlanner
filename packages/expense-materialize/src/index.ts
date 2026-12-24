@@ -242,6 +242,10 @@ export function reconcileReceipt(input: {
  * sequence even when ideal fractions collide. Array.prototype.sort is
  * stable since ES2019, and both runtimes are V8.
  *
+ * `behind[i]` is what recipient i is already short from earlier lines of
+ * the same receipt; it joins this line's fraction, so the leftover goes to
+ * whoever is furthest behind overall.
+ *
  * When `caps` is provided, no allocation exceeds caps[i]: leftover
  * bumps skip saturated items. Used for negative-sign EXPENSE-scope
  * adjustments where each item's effective amount must stay non-negative
@@ -263,6 +267,7 @@ function apportionByWeight(
   total:   number,
   weights: number[],
   caps?:   number[],
+  behind?: number[],
 ): number[] {
   if (total === 0 || weights.length === 0) return weights.map(() => 0)
   const weightTotal = weights.reduce((s, w) => s + w, 0)
@@ -275,7 +280,7 @@ function apportionByWeight(
     const b     = Math.floor(ideal)
     base[i]     = b
     baseSum    += b
-    remainders.push({ idx: i, frac: ideal - b })
+    remainders.push({ idx: i, frac: ideal - b + (behind?.[i] ?? 0) })
   }
 
   let leftover = total - baseSum
@@ -289,25 +294,6 @@ function apportionByWeight(
     leftover -= 1
   }
   return base
-}
-
-/** Deterministic weighted split for integer minor-unit amounts.
- *
- *  `shares=1` for every member is the old equal split. `shares=3/1`
- *  models quantity allocation without duplicating member ids. Remainder
- *  uses largest-remainder apportionment with allocation order as the
- *  tie-break, so client preview and Worker recompute stay byte-stable. */
-function splitByAllocations(total: number, allocations: MaterializeItemAllocation[]): MaterializeSplit[] {
-  if (!allocations.length) return []
-  const intTotal = Math.round(total)
-  if (intTotal === 0) return []
-  const sign     = intTotal < 0 ? -1 : 1
-  const absTotal = Math.abs(intTotal)
-  const parts    = apportionByWeight(absTotal, allocations.map(a => a.shares))
-  return allocations.map((allocation, i) => ({
-    memberId:    allocation.memberId,
-    amountMinor: sign * parts[i]!,
-  }))
 }
 
 // ─── Public algorithm ─────────────────────────────────────────────
@@ -330,6 +316,7 @@ function splitByAllocations(total: number, allocations: MaterializeItemAllocatio
  *      OVER_DISCOUNT_EXPENSE upfront. Positive deltas (surcharges)
  *      have no per-item cap.
  *   4. Weighted-split each item's effective amount across its allocations
+ *      (leftover units go to whoever is furthest behind on the receipt)
  *      and aggregate per-member.
  *   5. Drop zero-amount members, return.
  *
@@ -502,14 +489,28 @@ export function materializeExpenseSplitContributions(input: MaterializeInput): M
   // Step 4: split each item's effective amount across its allocations,
   // aggregate per-member. Preserve `members` order in the output so
   // both sides serialize identically.
+  //
+  // `behind` carries what each member is short of their exact share so far:
+  // rounding every line on its own kept charging the same person. Ties start
+  // at a position the amount picks, or the first person would win them all.
   const contributions: MaterializeSplitContribution[] = []
+  const behind = new Map<string, number>()
   for (const item of items) {
     const effective = itemEffective.get(item.id) ?? 0
     if (effective === 0) continue
-    const splits = splitByAllocations(effective, item.allocations)
-    for (const { memberId, amountMinor } of splits) {
-      contributions.push({ itemId: item.id, memberId, amountMinor })
-    }
+    const start    = Math.floor(effective / item.allocations.length) % item.allocations.length
+    const sharers  = [...item.allocations.slice(start), ...item.allocations.slice(0, start)]
+    const shareSum = sharers.reduce((sum, a) => sum + a.shares, 0)
+    const parts    = apportionByWeight(
+      effective,
+      sharers.map(a => a.shares),
+      undefined,
+      sharers.map(a => behind.get(a.memberId) ?? 0),
+    )
+    sharers.forEach(({ memberId, shares }, i) => {
+      contributions.push({ itemId: item.id, memberId, amountMinor: parts[i]! })
+      behind.set(memberId, (behind.get(memberId) ?? 0) + (effective * shares) / shareSum - parts[i]!)
+    })
   }
   return contributions
 }

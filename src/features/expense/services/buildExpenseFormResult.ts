@@ -82,6 +82,7 @@ export interface BuildExpenseFormInput {
 
   // Context
   tripCurrency: string
+  /** 依零頭輪到誰的順序(leftoverOrder);分攤列照這個順序存檔。 */
   memberIds:    string[]
   /** useFxPreview 的精簡投影。外幣模式 submit 必須有 rateDecimal;無 rate
    *  時 disabledReason / isError 決定回給使用者的精準理由。 */
