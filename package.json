@@ -68,8 +68,8 @@
     }
   },
   "dependencies": {
-    "@sentry/browser": "^11.27.0",
-    "@tanstack/react-query": "^5.108.7",
+    "@sentry/browser": "^11.28.0",
+    "@tanstack/react-query": "^5.108.9",
     "@tripmate/entity-contracts": "file:./packages/entity-contracts",
     "@tripmate/expense-materialize": "file:./packages/expense-materialize",
     "@tripmate/fx-core": "file:./packages/fx-core",
@@ -78,7 +78,7 @@
     "@tripmate/settlement-core": "file:./packages/settlement-core",
     "firebase": "^13.5.1",
     "jsqr": "^1.4.0",
-    "lucide-react": "^1.92.0",
+    "lucide-react": "^1.94.0",
     "mapbox-gl": "^3.37.1",
     "pdfjs-dist": "6.5.438",
     "qrcode.react": "^4.2.0",
@@ -86,7 +86,7 @@
     "react-dom": "^19.3.1",
     "react-easy-crop": "^6.2.5",
     "react-pdf": "11.1.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "workbox-core": "^7.4.1",
     "workbox-expiration": "^7.4.1",
     "workbox-precaching": "^7.4.1",
@@ -97,7 +97,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^7.29.21",
     "@eslint/js": "^10.0.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@rolldown/plugin-babel": "^0.3.2",
@@ -118,8 +118,8 @@
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "jsdom": "^29.1.1",
-    "lint-staged": "^17.7.0",
-    "playwright": "1.66.0",
+    "lint-staged": "^17.7.1",
+    "playwright": "1.66.1",
     "rollup-plugin-visualizer": "^7.3.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.0",
@@ -128,6 +128,6 @@
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.5",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   }
 }
