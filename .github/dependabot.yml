@@ -5,8 +5,10 @@
 # Every merge to main deploys, so the weekly volume is kept to one PR per
 # lockfile: ALL minor + patch updates land together in `minor-and-patch`.
 # The named groups take majors only, so packages that must move together
-# (Cloudflare toolchain, Firebase SDKs, react-pdf, Vitest, React) still get
-# one PR per breaking change instead of being split.
+# (Cloudflare toolchain, Firebase SDKs, Vitest, React) still get one PR per
+# breaking change instead of being split.
+# react-pdf always gets its own PR: every release needs a manual pdfjs-dist
+# bump (see `ignore`), and inside the bundle it held back all other updates.
 #
 # cooldown: version updates only propose releases at least 7 days old, so a
 # hijacked publish is usually caught and pulled before it reaches a PR.
@@ -35,7 +37,6 @@ updates:
         update-types: ['major']
       pdf:
         patterns: ['pdfjs-dist', 'react-pdf']
-        update-types: ['major']
       vitest:
         patterns: ['vitest', '@vitest/*', '@testing-library/*', 'jsdom']
         update-types: ['major']
@@ -43,6 +44,9 @@ updates:
         patterns: ['react', 'react-dom', 'react-router*', '@types/react*', 'babel-plugin-react-compiler']
         update-types: ['major']
       minor-and-patch:
+        # The `pdf` group alone is not enough: refreshing an open bundle PR
+        # re-adds everything this group matches.
+        exclude-patterns: ['react-pdf']
         update-types: ['minor', 'patch']
     ignore:
       # jsdom 30 breaks camelCase SVG attribute-value selectors used by the
@@ -62,6 +66,10 @@ updates:
       # typescript-eslint (8.71) peers typescript <6.1.0.
       - dependency-name: typescript
         versions: ['>=7']
+      # firebase-tools 16 emulators need Java 25; CI and local run 21. An open
+      # PR for it would also hold back minor updates of the `firebase` group.
+      - dependency-name: firebase-tools
+        versions: ['>=16']
       # Node / npm are pinned on purpose (CI + Functions engine); bump by hand.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']

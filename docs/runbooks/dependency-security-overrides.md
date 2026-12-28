@@ -4,7 +4,6 @@
 
 | 範圍 | 修補版本 | 原因 |
 | --- | --- | --- |
-| `@firebase/firestore` → `@grpc/grpc-js` | `^1.14.5` | Firebase 固定 `~1.9.0`；修補 GHSA-m9gg-hp2v-232j 與 GHSA-f596-whhp-79r4。瀏覽器仍使用 Web SDK。 |
 | `sharp` | 根目錄 `$sharp` (`^0.35.5`) | 修補 libheif 漏洞 GHSA-rgj7-g3m4-5g8c；與圖示產生工具共用已修補版本。全域約束避免 Worker pool 引入較舊的 Miniflare 時重新解析出漏洞版本。 |
 | `undici` | `^7.30.0` | 維持 v7 API，修補 TLS、WebSocket、retry / cache 路徑漏洞。 |
 | `uuid` | `^11.1.1` | 修補 GHSA-w5hq-g745-h8pq。gaxios 6 僅使用 `v4()`；已驗證 Node 22 的 CJS/ESM 載入與 multipart boundary。Functions 獨立部署不繼承根 override，因此其 manifest 也保留此約束。 |
@@ -59,7 +58,13 @@ root 34 筆 → 13 筆，Functions 6 筆 → 0 筆。全部屬於開發／部署
 
 | 範圍 | 修補版本 | 原因與相容性查核 |
 | --- | --- | --- |
-| `firebase-tools` → `tar` | `^8.1.2` | tar ≤8.0.1 有一整批解壓縮路徑漏洞（symlink 逃逸、PAX 偽造、DoS），而 firebase-tools 15 仍鎖 `^7.5.21`。firebase-tools 16 自己也改成 `^8.1.2`，但它是剛發布的大版本，而且模擬器要求 Java 25。firebase-tools 15 只在 `lib/deploy/apphosting/util.js` 用到 `tar.create`（這個專案沒有 App Hosting）；tar 8 仍提供 CommonJS 的 `create`。等 Dependabot 的 firebase-tools 16 major PR（要一起把 CI 與本機的 Java 升到 25）進來後，移除這個 override |
+| `firebase-tools` → `tar` | `^8.1.2` | tar ≤8.0.1 有一整批解壓縮路徑漏洞（symlink 逃逸、PAX 偽造、DoS），而 firebase-tools 15 仍鎖 `^7.5.21`。firebase-tools 16 自己也改成 `^8.1.2`，但它是剛發布的大版本，而且模擬器要求 Java 25。firebase-tools 15 只在 `lib/deploy/apphosting/util.js` 用到 `tar.create`（這個專案沒有 App Hosting）；tar 8 仍提供 CommonJS 的 `create`。升級到 firebase-tools 16 時（要一起把 CI 與本機的 Java 升到 25，並拿掉 `.github/dependabot.yml` 的 ignore），移除這個 override |
+
+## 2026-12-28 移除 `@firebase/firestore` → `@grpc/grpc-js`
+
+這條 override 原本修補 GHSA-m9gg-hp2v-232j 與 GHSA-f596-whhp-79r4（1.14.5 已修正）。firebase 13.5 起 Firestore 自己要求 `~1.14.7`，留著它反而把版本壓在 1.14.5。
+
+它也是 Dependabot 更新 Firebase 後留下多份 `@firebase/app`、Rules 測試報 `Service firestore is not available` 的原因：舊副本與新版套用的 override 規則不同時，npm 不會取代，而是另外巢狀安裝。用當時的 manifest 重現 13.2.0 → 13.4.0：有這條 override 時 3 份，移除後 1 份。日後若要在 `@firebase/*` 底下再加 override，先確認 `npm ls @firebase/app` 只有一份。
 
 ## 仍由上游帶入的 DOMException 套件
 
